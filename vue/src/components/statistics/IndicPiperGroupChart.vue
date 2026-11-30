@@ -28,17 +28,12 @@
 <script>
 import SUMMARIES from '@/constants/groupSummaries.json'
 
-const TICK_COUNT = 4
+const TICK_COUNT = 5
+// The bars are shares of a sample, so the axis is the whole 0 to 100%, not fitted to the longest bar.
+const AXIS_MAX = 100
 
 function sentence (habitat) {
   return habitat.charAt(0).toUpperCase() + habitat.slice(1)
-}
-
-// A round number at or above `value`, so the longest bar leaves room for its label.
-function niceCeiling (value) {
-  if (!(value > 0)) return 1
-  const magnitude = 10 ** Math.floor(Math.log10(value))
-  return Math.ceil(value / magnitude) * magnitude
 }
 
 export default {
@@ -63,7 +58,7 @@ export default {
       return sentence(this.unrecorded.join(', '))
     },
     axisMax () {
-      return niceCeiling(Math.max(0, ...this.withRuns.map(row => row.percent)))
+      return AXIS_MAX
     },
     ticks () {
       return Array.from({ length: TICK_COUNT + 1 }, (_, i) => {
@@ -103,7 +98,13 @@ export default {
 .ig-row:last-child { border-bottom: 0; }
 .ig-name { display: flex; flex-direction: column; justify-content: center; min-height: 44px; font-weight: 600; color: var(--color-ink); }
 .ig-runs { font-size: 0.75rem; font-weight: 400; color: var(--color-ink-muted); }
-.ig-track { display: block; height: 0.75rem; overflow: hidden; border-radius: var(--radius-bar); }
+/* The track is the whole 0 to 100% scale, so a bar's length reads against both ends. The lines mark
+   each axis tick (every 20%), the last one being the 100% end. */
+.ig-track {
+  display: block; height: 0.75rem; overflow: hidden; border-radius: var(--radius-bar);
+  background-color: var(--color-track);
+  background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(20% - 1px), var(--color-surface) calc(20% - 1px), var(--color-surface) 20%);
+}
 .ig-bar { display: block; height: 100%; min-width: 1px; background: var(--color-accent); }
 .ig-values { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; line-height: 1.25; color: var(--color-ink); }
 .ig-genera { font-size: 0.75rem; color: var(--color-ink-muted); }
@@ -115,12 +116,18 @@ export default {
 .ig-has-tip:hover > .ig-tip, .ig-has-tip:focus-within > .ig-tip { display: block; }
 .ig-axis { position: relative; height: 1.2rem; margin: var(--space-1) calc(10.5rem + var(--space-3)) 0 calc(13rem + var(--space-3)); font-size: 0.8rem; color: var(--color-ink-muted); }
 .ig-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.ig-axis span::before { content: ""; position: absolute; top: -0.3rem; left: 50%; height: 0.25rem; border-left: 1px solid var(--color-ink-muted); }
 .ig-axis-title { max-width: none; margin: 0 calc(10.5rem + var(--space-3)) 0 calc(13rem + var(--space-3)); text-align: center; }
 @media (max-width: 640px) {
   .ig-row { grid-template-columns: minmax(0, 1fr); gap: 0; padding-bottom: var(--space-2); }
   .ig-values { align-items: flex-start; margin-top: var(--space-1); }
   .ig-tip, .ig-tip.is-end { left: 0; right: auto; }
   .ig-axis { margin: var(--space-1) 0 0; }
+  /* The end labels are centred on the chart's edges, so half of "0" and "80" fell outside the page. */
+  .ig-axis span:first-child { transform: none; }
+  .ig-axis span:first-child::before { left: 0; }
+  .ig-axis span:last-child { transform: translateX(-100%); }
+  .ig-axis span:last-child::before { left: 100%; }
   .ig-axis-title { margin: 0; }
 }
 </style>
