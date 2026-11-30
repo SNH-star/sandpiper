@@ -25,3 +25,13 @@ snakemake_test/
 snakemake/db.e*
 snakemake/db.o*
 data/zenodo/
+
+# Saved GOLD answers (generated)
+backend/db/gold_cache.sqlite*
+
+# GOLD full download (fetch_gold.py)
+backend/db/gold_download/
+
+# PBS job logs (<job name>.e<id> / .o<id>), written wherever a job was submitted from
+*.e[0-9][0-9][0-9][0-9][0-9]*
+*.o[0-9][0-9][0-9][0-9][0-9]*
