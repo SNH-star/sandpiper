@@ -147,7 +147,7 @@ def query_map_hexes(session):
 
 
 def taxa_by_sample_type_payload(rows: Iterable[tuple[str, bool, bool, int]]) -> dict:
-    """How many GTDB taxa are found in host-associated runs only, in ecological runs only, and in both, per level.
+    """How many taxa of one taxonomy database are found in host-associated runs only, in ecological runs only, and in both, per level.
 
     Each row is (level, found in host-associated runs, found in ecological runs, number of taxa). Taxa found in
     neither are left out, and so is the domain level (there are only two domains).
@@ -162,11 +162,19 @@ def taxa_by_sample_type_payload(rows: Iterable[tuple[str, bool, bool, int]]) -> 
     return {'levels': levels, 'counts': {level: counts[level] for level in levels}}
 
 
-def query_taxa_by_sample_type(session):
-    """GTDB taxa by the kind of run they are found in, counted by the database: one row per level and pattern."""
+SAMPLE_TYPE_DATABASES = ('gtdb', 'globdb')
+
+
+def query_taxa_by_sample_type(session, taxonomy_type: str = 'gtdb'):
+    """Taxa of one taxonomy database by the kind of run they are found in, counted by the database: one row per level and pattern."""
     host = func.coalesce(Taxonomy.host_sample_count, 0) > 0
     ecological = func.coalesce(Taxonomy.ecological_sample_count, 0) > 0
     return taxa_by_sample_type_payload(session.execute(select(
         Taxonomy.taxonomy_level, host, ecological, func.count()).where(
-        Taxonomy.taxonomy_type == 'gtdb', Taxonomy.taxonomy_level.in_(SAMPLE_TYPE_LEVELS)).group_by(
+        Taxonomy.taxonomy_type == taxonomy_type, Taxonomy.taxonomy_level.in_(SAMPLE_TYPE_LEVELS)).group_by(
         Taxonomy.taxonomy_level, host, ecological)).all())
+
+
+def query_taxa_by_sample_type_by_database(session) -> dict:
+    """The taxa-by-sample-type split for each taxonomy database, keyed by database name."""
+    return {database: query_taxa_by_sample_type(session, database) for database in SAMPLE_TYPE_DATABASES}
