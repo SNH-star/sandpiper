@@ -5,9 +5,14 @@ import vue from '@vitejs/plugin-vue'
 export default defineConfig({
   plugins: [vue()],
   resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
-    }
+    alias: [
+      { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+      // vue-leaflet imports Leaflet's ES-module build while `import ... from 'leaflet'`
+      // resolves to its CommonJS build, so both were bundled (about 43 kB gzipped each, and
+      // two separate copies of Leaflet's classes). Pointing the bare name at the ES build
+      // leaves one copy for both.
+      { find: /^leaflet$/, replacement: 'leaflet/dist/leaflet-src.esm.js' }
+    ]
   },
   optimizeDeps: {
     // maplibre-gl loads its own worker file (maplibre-gl-worker.mjs) from beside the package. The dev server's
