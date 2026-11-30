@@ -4,9 +4,8 @@
 
 <script>
 
-import { fetchRandomAccession } from '@/api'
+import { fetchRandomAccession, describeError } from '@/api'
 import { stopPageLoading } from '@/store/pageLoading'
-import { describeError } from '@/utils/describeError'
 import PageStatus from '@/components/PageStatus.vue'
 
 export default {
