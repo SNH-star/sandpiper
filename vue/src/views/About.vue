@@ -4,7 +4,7 @@ import algorithmDiagram from "@/assets/singlem_weebill_integration_v4.png";
 import { GTDB_VERSION, GLOBDB_VERSION } from '@/versions'
 import PageRail from '@/components/PageRail.vue'
 import FlagSummary from '@/components/FlagSummary.vue'
-import { flagCountsState, loadFlagCounts } from '@/store/flagCounts'
+import { flagCountsState, loadFlagCounts } from '@/components/RunFlagPill.vue'
 import habitatLabels from '@/constants/indicpiperHabitats.json'
 import {
   INDICATOR_GENERA_BY_HABITAT as indicatorGenera, INDICPIPER_VERSION, INDICATORS_DEFINED_FROM, HABITAT_COUNT, INDICATOR_GENUS_COUNT

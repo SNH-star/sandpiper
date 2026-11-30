@@ -24,9 +24,8 @@
 </template>
 
 <script>
-import { fetchAccession } from '@/api'
+import { fetchAccession, describeError } from '@/api'
 import { stopPageLoading } from '@/store/pageLoading'
-import { describeError } from '@/utils/describeError'
 import PageStatus from '@/components/PageStatus.vue'
 import LookupNotFound from '@/components/LookupNotFound.vue'
 

@@ -128,12 +128,11 @@
 
 <script>
 
-import { fetchProjectMetadata } from '@/api'
+import { fetchProjectMetadata, describeError } from '@/api'
 import { stopPageLoading, currentLoadingToken } from '@/store/pageLoading'
 import ProjectRunsMap from '@/components/ProjectRunsMap.vue'
 import PageStatus from '@/components/PageStatus.vue'
 import RunDistributionStrip from '@/components/RunDistributionStrip.vue'
-import { describeError } from '@/utils/describeError'
 
 const GBP_PER_TBP = 1000
 // Rows per page of the runs table, the same as the taxonomy page's run list.

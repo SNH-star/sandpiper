@@ -69,6 +69,7 @@
 import ChartDownload from '@/components/statistics/ChartDownload.vue'
 import { markRaw } from 'vue'
 import * as d3 from 'd3'
+import { blockPageGestures } from '@/components/mapStyles'
 import { mesh } from 'topojson-client'
 import { DETAIL_LEVELS, COUNTRY_LABEL_ZOOM, landOf, worldLabels, countryLabelsOf, visibleCountryLabels } from '@/components/statistics/worldGeometry'
 import countries110m from 'world-atlas/countries-110m.json'
@@ -235,7 +236,7 @@ export default {
       .scaleExtent([1, ZOOM_MAX])
       .translateExtent([[0, 0], [W, this.H]])
       .extent([[0, 0], [W, this.H]])
-      // Scrolling over the map zooms it. One-finger swipes keep scrolling the page
+      // Scrolling and pinching over the map only zoom the map; the page neither scrolls nor zooms. One-finger swipes keep scrolling the page
       // until the map is zoomed in, so touch users are never stuck on it.
       .filter(event => {
         if (event.type === 'wheel') return true
@@ -244,8 +245,10 @@ export default {
       })
       .on('zoom', event => { this.zoom = { k: event.transform.k, x: event.transform.x, y: event.transform.y } })
     d3.select(this.$refs.svg).call(this.zoom_behaviour)
+    this.release_gestures = blockPageGestures(this.$refs.svg)
   },
   beforeUnmount () {
+    if (this.release_gestures) this.release_gestures()
     d3.select(this.$refs.svg).on('.zoom', null)
   },
   watch: {
