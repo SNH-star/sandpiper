@@ -1646,7 +1646,7 @@ if __name__ == '__main__':
 
     parent_parser.add_argument('--weebill-only-accessions',
         help='File of accessions (one per line) written by bin/find_weebill_only.py: runs Weebill introduced, '
-             'with no SingleM marker-gene hits. Loaded by stage weebill_only')
+             'with no SingleM marker-gene results (none found, or absent from the OTU table). Loaded by stage weebill_only')
 
     parent_parser.add_argument('--stage', help='processing stage to run', choices=['start', 'taxonomy_upload', 'stage2', 'update_smf', 'tags', 'otus_parquet', 'otus_load', 'parsed_metadata', 'indicpiper', 'gold', 'weebill_only'], required=True)
 
