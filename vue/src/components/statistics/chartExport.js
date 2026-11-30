@@ -94,6 +94,10 @@ function leftOutHeight (node) {
   return Math.round(total)
 }
 
+// Set on the figure while it is copied, so a figure can show a line that is only wanted in the saved file
+// (for example which database a toggle had chosen, since the toggle itself is left out).
+const EXPORTING_CLASS = 'is-exporting'
+
 const isKept = node => node.nodeType !== Node.ELEMENT_NODE || !SKIPPED.some(selector => node.matches(selector))
 
 // The PNG behind a data URI, with its resolution written in, as an object URL to download.
@@ -112,6 +116,7 @@ export function downloadName (name, format, date = new Date()) {
 export async function exportFigure (node, { format, name }) {
   const { make } = FORMATS[format]
   const logo = await logoDataUri()
+  node.classList.add(EXPORTING_CLASS)
   const height = node.offsetHeight - leftOutHeight(node) + LOGO_BAND_PX
   const width = node.offsetWidth + 2 * SIDE_PADDING_PX
   // The figure's own padding stays; the extra room is added on top of it.
@@ -146,6 +151,7 @@ export async function exportFigure (node, { format, name }) {
     })
   } finally {
     restoreSvgStyles()
+    node.classList.remove(EXPORTING_CLASS)
   }
   const isPng = format === 'png'
   const link = document.createElement('a')

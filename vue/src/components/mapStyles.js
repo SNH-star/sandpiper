@@ -151,3 +151,15 @@ export function maritimeBorders (map, onImagery) {
   const paint = onImagery ? { ...MARITIME_LAYER.paint, 'line-color': 'hsl(300, 60%, 82%)' } : MARITIME_LAYER.paint
   map.addLayer({ ...MARITIME_LAYER, paint }, LAYERS_ABOVE_MARITIME.find(id => map.getLayer(id)))
 }
+
+// Safari reports a trackpad pinch over the page as `gesture*` events that zoom the whole page unless
+// they are cancelled. Cancelling them over a map leaves the pinch to the map, which stops at its limits.
+const GESTURE_EVENTS = ['gesturestart', 'gesturechange', 'gestureend']
+
+const stop = event => event.preventDefault()
+
+export function blockPageGestures (element) {
+  if (!element) return () => {}
+  GESTURE_EVENTS.forEach(name => element.addEventListener(name, stop))
+  return () => GESTURE_EVENTS.forEach(name => element.removeEventListener(name, stop))
+}
