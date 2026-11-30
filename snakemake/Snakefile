@@ -716,8 +716,8 @@ rule add_gold_to_backend_db:
             'cp {config[SCRATCH_DIR]}/sandpiper_{config[SANDPIPER_VERSION]}.duckdb {config[SCRATCH_DIR]}/sandpiper_{config[SANDPIPER_VERSION]}.duckdb.after_gold'
         )
 
-# Runs Weebill introduced: in the Weebill-integrated condensed table but with no SingleM marker-gene
-# hits (absent from SingleM's OTU table). Their GTDB profile is Weebill's k-mer matching alone.
+# Runs Weebill introduced: in the Weebill-integrated condensed table but absent from SingleM's OTU table
+# (SingleM found no marker genes, or its output was not merged: the two cannot be told apart). Their GTDB profile is Weebill's k-mer matching alone.
 WEEBILL_ONLY_LIST = '{test_or_prod}/{version}/backend_db/weebill_only_accessions.txt'.format(
     test_or_prod=config['TEST_OR_PROD'], version=config['SANDPIPER_VERSION'])
 INCLUDE_WEEBILL_ONLY = config.get('INCLUDE_WEEBILL_ONLY', True)
