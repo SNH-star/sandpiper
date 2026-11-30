@@ -3,6 +3,8 @@ import sandpiperLogo from "@/assets/sandpiper_logo.png";
 import algorithmDiagram from "@/assets/singlem_weebill_integration_v4.png";
 import { GTDB_VERSION, GLOBDB_VERSION } from '@/versions'
 import PageRail from '@/components/PageRail.vue'
+import FlagSummary from '@/components/FlagSummary.vue'
+import { flagCountsState, loadFlagCounts } from '@/store/flagCounts'
 import habitatLabels from '@/constants/indicpiperHabitats.json'
 import {
   INDICATOR_GENERA_BY_HABITAT as indicatorGenera, INDICPIPER_VERSION, INDICATORS_DEFINED_FROM, HABITAT_COUNT, INDICATOR_GENUS_COUNT
@@ -59,11 +61,14 @@ const INDICPIPER_HABITATS = Object.entries(habitatLabels).reduce((rows, [label, 
       <div class="container">
       <h2 class="title is-3 about-heading">Citations</h2>
       <div class="about-body">
-        <p>The overall citation for SingleM/Sandpiper:</p>
+        <p><b>The overall citation for SingleM/Sandpiper:</b></p>
         <p>Ben J. Woodcroft, Samuel T. N. Aroney, Rossen Zhao, Mitchell Cunningham, Joshua A. M. Mitchell, Rizky Nurdiansyah, Linda Blackall & Gene W. Tyson. <i>Comprehensive taxonomic identification of microbial species in metagenomic data using SingleM and Sandpiper</i>. Nat Biotechnol (2025). <a href="https://doi.org/10.1038/s41587-025-02738-1">https://doi.org/10.1038/s41587-025-02738-1</a></p>
 
-        <p>The prokaryotic fraction (SPF) mode of SingleM:</p>
+        <p><b>The prokaryotic fraction (SPF) mode of SingleM:</b></p>
         <p>Eisenhofer, R., Alberdi, A., & Woodcroft, B. J. (2026). <i>Large-scale estimation of bacterial and archaeal DNA prevalence in metagenomes reveals biome-specific patterns</i>. mSystems, 11(4), e0106225. <a href="https://doi.org/10.1128/msystems.01062-25">https://doi.org/10.1128/msystems.01062-25</a>.</p>
+
+        <p><b>IndicPiper habitat indicators:</b></p>
+        <p>Bueno de Mesquita CP, Woodcroft BJ, Fierer N. <i>Comprehensive identification of bacterial and archaeal habitat associations using IndicPiper</i>. bioRxiv (2026), <a href="https://doi.org/10.64898/2026.11.19.767919">https://doi.org/10.64898/2026.11.19.767919</a>.</p>
       </div>
       </div>
     </section>
@@ -142,7 +147,7 @@ const INDICPIPER_HABITATS = Object.entries(habitatLabels).reduce((rows, [label, 
             <i>Nature Biotechnology</i> (2024), <a href="https://doi.org/10.1038/s41587-024-02412-y">https://doi.org/10.1038/s41587-024-02412-y</a>.
           </p>
           <p><strong>What it changes.</strong> More of each community is assigned to named species, which raises the known species fraction.</p>
-          <p><strong>Weebill only runs.</strong> For some runs SingleM found no marker genes, so the whole GTDB profile comes from Weebill's k-mer matching; these runs are in Sandpiper only because of Weebill. They carry a "Weebill only" pill on the Run page and can be found with <span class="query-box">weebill_only: yes</span>. GlobDB profiles use SingleM alone, so these runs have no GlobDB profile.</p>
+          <p><strong>Weebill only runs.</strong> For some runs SingleM has no marker-gene results (none were found, or they are not in Sandpiper's SingleM data), so the whole GTDB profile comes from Weebill's k-mer matching; these runs are in Sandpiper only because of Weebill. They carry a "Weebill only" pill on the Run page and can be found with <span class="query-box">weebill_only: yes</span>. GlobDB profiles use SingleM alone, so these runs have no GlobDB profile.</p>
           <p><strong>How it is used here.</strong> Each run was profiled with Weebill against the genomes of GTDB R232, using the genome database bundled with the SingleM metapackage. Weebill was first used in Sandpiper v2.2.*; <a href="#how-built" @click.prevent="jumpTo('how-built')">how its results are merged</a> is described above.</p>
           <p><strong>Version.</strong> Weebill 0.4.0.</p>
         </div>
@@ -163,10 +168,25 @@ const INDICPIPER_HABITATS = Object.entries(habitatLabels).reduce((rows, [label, 
       </details>
 
       <details id="low-complexity" class="about-detail">
-        <summary><h3 class="title is-5">Low Complexity</h3></summary>
+        <summary><h3 class="title is-5">Derived Values</h3></summary>
         <div class="about-detail-body">
+          <p>Run pages show a coloured pill for each flag that is set, so a typical sample shows none. Only the Strict version of a flag is shown as a pill, and for domain-only only the Both version. The Loose versions, and the GTDB and GlobDB domain-only versions, are listed under Derived information further down each run page. In the charts beside each flag, the full width of a bar is all {{ flag_total }} runs in Sandpiper, and the filled part is the share of them that carry the flag.</p>
+          <flag-summary title="Low complexity" :flag="flag_summaries.low_complexity" />
           <p>Samples flagged as low complexity are much less likely than most metagenomes to be true microbial communities. For instance, they might be single amplified genomes (SAGs), negative controls, or isolate genomic data that was marked as metagenomic when the data was deposited by the authors. Since the primary interest of Sandpiper is in microbial communities, these samples are hidden by default in most places on Sandpiper.</p>
-          <p>We define “low complexity” samples as those where 95% or more of the community was assigned to a single order by SingleM, using the GTDB reference database.</p>
+          <p>We define “low complexity” samples as those where 95% or more of the community was assigned to a single order by SingleM, using the GTDB reference database. The % values are present on each run page as Top order fraction.</p>
+          <flag-summary title="Non-metagenome organism" :flag="flag_summaries.non_metagenome_organism" />
+          <p>Samples flagged as non-metagenome organism have an NCBI record that names a specific species rather than a metagenome or community. Most records give a clear signal, for example “marine metagenome”, but some are vaguer. The flag is judged from the recorded name only, not from the reads, so the sample may be an isolate, a single genome, or a community deposited under its host’s name (for example “Homo sapiens” or “Escherichia coli”).</p>
+          <p>Two versions of this flag are present on each run page. Strict only counts records that name a specific species, and is the one used to flag runs. Loose also counts vague placeholder names such as “bacterium” and “unidentified”.</p>
+          <flag-summary title="Synthetic" :flag="flag_summaries.synthetic" />
+          <p>Samples flagged as synthetic are considered to be artificial or simulated communities rather than natural ones. We flag a sample when the organism name recorded at NCBI contains “synthetic” or “simulat*” (for example “synthetic metagenome” or “simulated metagenome”), or when the library source recorded with the data is SYNTHETIC.</p>
+          <flag-summary title="RNA / non-DNA" :flag="flag_summaries.rna_or_non_dna" />
+          <p>Samples flagged as RNA / non-DNA come from RNA-based library strategies or transcriptomic library sources, so their profiles do not describe the DNA of the community in the usual way.</p>
+          <p>Two versions of this flag are present on each run page. Strict only counts library strategies and library sources that specifically reference RNA. Loose also counts vague or borderline cases, such as the library sources “OTHER” and “SYNTHETIC”.</p>
+          <flag-summary title="Domain-only" :flag="flag_summaries.domain_only" />
+          <p>Samples flagged as domain-only have a community profile that does not resolve below domain level, so almost nothing in them could be classified more finely.</p>
+          <p>Three versions of this flag are present on each run page: GTDB, GlobDB and Both. The GTDB and GlobDB versions flag a sample whose profile does not resolve below domain level using that database. Both flags a sample that does not resolve below domain level using either database. Only this Both version is shown as a pill on run pages.</p>
+          <flag-summary title="Weebill only" :flag="flag_summaries.weebill_only" />
+          <p>Samples flagged as Weebill only have no SingleM marker-gene results (none were found, or they are not in Sandpiper’s SingleM data), so their GTDB profile comes only from Weebill’s k-mer matching against GTDB genomes. GlobDB profiles use SingleM alone, so these samples have no GlobDB profile.</p>
         </div>
       </details>
 
@@ -250,7 +270,7 @@ const INDICPIPER_HABITATS = Object.entries(habitatLabels).reduce((rows, [label, 
         <div class="about-detail-body">
           <p>
             <a href="https://github.com/cliffbueno/IndicPiper">IndicPiper</a>, by <i>Cliff Bueno de Mesquita</i>, identifies GTDB genera
-            that are strong indicators of particular habitats. It uses established ecological methods of indicator “species” analysis
+            that are strong indicators of particular habitats. Please cite: Bueno de Mesquita CP, Woodcroft BJ, Fierer N. <i>Comprehensive identification of bacterial and archaeal habitat associations using IndicPiper</i>. bioRxiv (2026), <a href="https://doi.org/10.64898/2026.11.19.767919">https://doi.org/10.64898/2026.11.19.767919</a>. It uses established ecological methods of indicator “species” analysis
             (indicspecies:multipatt, IndVal), but the indicators are genera rather than species. Sandpiper does not run this analysis itself:
             it uses IndicPiper's own curated, published indicator database as-is. In the current version of IndicPiper ({{ INDICPIPER_VERSION }}), {{ INDICATOR_GENUS_COUNT }} genera
             were flagged as indicators of one of {{ HABITAT_COUNT }} habitats, each with a resampling-stability score from 100 runs of the analysis.
@@ -292,11 +312,6 @@ const INDICPIPER_HABITATS = Object.entries(habitatLabels).reduce((rows, [label, 
             that habitat's score itself, rather than only matching runs where it's present at all. A
             comparison with no habitat name, e.g. >0.5, matches runs whose single
             strongest habitat match exceeds that value, whichever habitat it turns out to be.
-          </p>
-          <p>
-            The <router-link :to="{ name: 'Statistics' }">Statistics page</router-link> provides an overview of IndicPiper on Sandpiper.
-            The IndicPiper <a href="https://github.com/cliffbueno/IndicPiper">bioRxiv preprint</a> describes the method in full, including how likely
-            misannotated metagenomes are excluded.
           </p>
         </div>
       </details>
@@ -424,6 +439,12 @@ const INDICPIPER_HABITATS = Object.entries(habitatLabels).reduce((rows, [label, 
 /* An example search typed in the Advanced Search: a plain grey box, in the text and in the changelog (v-html). */
 .about-page :deep(.query-box) { padding: 0.05em 0.4em; border-radius: var(--radius-bar, 4px); background: color-mix(in srgb, var(--color-ink) 10%, transparent); color: inherit; font-size: inherit; white-space: nowrap; }
 
+/* On a phone the row of jump links would sit above the page and crowd the title, so it is left out there.
+   The in-text links (for example "Weebill") still jump to their sections. */
+@media (max-width: 768px) {
+  .about-page :deep(.page-rail.has-strip) { display: none; }
+}
+
 @media (min-width: 1440px) {
   /* Content is capped at 1152px (Bulma's widescreen width) so the contents list (PageRail) fits beside it
      on laptop screens; wider screens just get wider gutters. */
@@ -464,7 +485,7 @@ export const CHANGELOG = [
     indicpiper: '2.1.0',
     // When the GOLD (JGI) records were retrieved for this build, in the form the Metalog collected date is shown.
     gold: '11 November 2026',
-    released: 'Novemeber 10th, 2026',
+    released: 'November 10th, 2026',
     date: '2026-10-11',
     runs: 926082,
     html: `<ul>
@@ -478,7 +499,7 @@ export const CHANGELOG = [
         </li>
         <li><strong>Run pages</strong>
           <ul>
-            <li>Run pages now display pills that highlight important information about the run, including a "Weebill only" pill for runs where SingleM found no marker genes and the profile comes from Weebill alone.</li>
+            <li>Run pages now display pills that highlight important information about the run, including a "Weebill only" pill for runs where SingleM found no marker genes and the profile comes from Weebill alone or the SingleM-Sandpiper pipeline did not complete for the specific sample.</li>
             <li>The sample location map on Run pages now opens as a flat map that draws every country at its true relative size (Equal Earth projection), so areas can be compared fairly, with countries and oceans named. A Globe option shows the same place on a globe with a Map or Satellite picture, which uses free, keyless map data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> <a href="https://openfreemap.org/">(OpenFreeMap)</a> and <a href="https://s2maps.eu">Sentinel-2 cloudless</a> imagery by <a href="https://eox.at">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data 2021). Both views have + and − buttons, Sample and World buttons, and zoom with Ctrl (⌘ on a Mac) and scroll or pinch.</li>
             <li>The map on Project pages matches: a flat true-size map by default and a Globe option, with numbered markers that merge nearby places, a list of the runs at a place when hovered or clicked, and an All runs button that fits every run on screen.</li>
             <li>Publications at the top of each Run page now also include papers recorded by <a href="https://metalog.embl.de/">Metalog</a> (shown as green pills), alongside NCBI's and GOLD's. A paper already listed is not repeated.</li>
@@ -492,33 +513,59 @@ export const CHANGELOG = [
             <li>A check compares a run's recorded Geo loc name with its latitude and longitude. When the coordinates fall in a different country, a caution panel opens at the top of Sample information and the map is flagged, because the coordinates may be wrong. Samples at sea or on small islands are not flagged.</li>
           </ul>
         </li>
+
+        <li><strong>Project pages</strong>
+          <ul>
+            <li>Project pages have a new design: the BioProject's title, details and abstract at the top, followed by the map of its runs and the table of every run.</li>
+            <li>BioProject numbers: SPF and Known species are each shown as a strip from 0 to 100%, with one tick per run and the project's mean marked. This shows how the runs spread around the average, which the mean alone hides.</li>
+          </ul>
+        </li>
         <li><strong>Advanced search</strong>
           <ul>
             <li>Addition of an Advanced Search bar option. Users type a search query as comma-separated key: value pairs (for example "country: Australia, year: 2010-2015"), with suggestions and autocompletion as they type, and see the number of samples detected before jumping to a random sample.</li>
             <li>Explore tabled results takes the query to a table of every matching run.</li>
             <li>A List of keys on the search page lists every available key, grouped as Keywords, Location, Sample, Quality / Size, Sequencing, Taxonomy, Study, Identifiers, Submitter and Metadata, each with an example. Information buttons beside the keys that need more help (age, habitat, platform, instrument, library strategy, organism, taxonomy, Metadata, Metalog and GOLD (JGI)) show their allowed values or how they are searched.</li>
             <li>The Query Syntax guide covers ranges (2-10), greater and less than (&gt;10, &gt;=10, &lt;10, &lt;=10) and exact or approximate values (10).</li>
-            <li>The advanced options form offers the same fields as inputs, including location (country, location, latitude, longitude and grid squares on the map), dates, quality, sequencing, study and metadata. Fields have an Any option that matches every run with a value recorded.</li>
+            <li>The advanced options form offers the same fields as inputs, including location (country, location, latitude, longitude and hexagons on the map), dates, quality, sequencing, study and metadata. Fields have an Any option that matches every run with a value recorded.</li>
             <li>A Weebill only field (<span class="query-box">weebill_only: yes</span> or <span class="query-box">no</span>) finds runs whose profile was made by Weebill alone.</li>
             <li>A GOLD (JGI) field finds runs by GOLD project ID, or every run with GOLD data when left empty. As with Metalog, any GOLD field can be searched, either as plain text across every field or as <code>field=value</code> (for example <span class="query-box">gold: habitat=marine</span>); the help button lists every field.</li>
-            <li>On the location map, the area of each circle now follows the square root of the number of runs, so small and large groups are both easy to read.</li>
+            <li>Location map shows runs as hexagons coloured by how many fall in each. Clicking a hexagon adds that area to the search, and the count updates to match.</li>
           </ul>
         </li>
         <li><strong>Statistics page</strong> (new), displaying database-wide information:
           <ul>
-            <li>Runs by release year, and sequencing depth by release year, shown on a square-root scale so both shallow and very deep runs are readable.</li>
+            <li>Runs by release year, and sequencing depth by release year. Sequencing depth is shown on a square-root scale so both shallow and very deep runs are readable.</li>
             <li>Time from collection to release, in years, for host-associated and ecological samples, drawn from the runs whose collection date is recorded to the day.</li>
             <li>Types of sample (host-associated, ecological and unclassified).</li>
             <li>Where samples were collected, on a map of hexagons whose colour shows how many runs fall in each. Hovering a hexagon also highlights its latitude band.</li>
             <li>Most widely detected taxa, which can be shown for all runs, host-associated runs or ecological runs, or for one group such as pig, human, soil or marine.</li>
+            <li>Taxa by type of sample: how many phyla, genera and species are found only in host-associated runs, only in ecological runs, or in both, with a GTDB / GlobDB switch. GlobDB profiles use SingleM only, so their counts are not directly comparable with GTDB's.</li>
             <li>Information coverage: location, Metalog, GOLD (JGI), IndicPiper and low complexity. The IndicPiper bar is split into runs with and without a warning.</li>
             <li>Known species fraction by release year, for all runs and separately for host-associated samples (human and mouse split into gut and non-gut) and ecological samples. A simple linear model fitted to the trend is extended forward to estimate when the fraction would reach 100%.</li>
             <li>Prokaryotic fraction, known species fraction and average genome size by group, for host-associated and ecological samples.</li>
             <li>Phylum composition by group.</li>
             <li>IndicPiper indicator genera by habitat: the average indicator abundance and the average number of indicator genera per run, for the runs recorded as each habitat.</li>
             <li>Comparison between versions of Sandpiper.</li>
-            <li>Hovering over a line highlights it, and clicking it (or its legend entry) dims the others; click again to undo. Legends show run counts, are sorted by number of runs, and read down in columns.</li>
-            <li>Every chart on the Statistics page can be downloaded as an SVG or PNG image. The download keeps any highlighted or selected lines, so the image matches what is on screen.</li>
+            <li>Hovering over a line highlights it, and clicking it (or its legend entry) dims the others. A clicked line stays highlighted while you hover others; click again to undo. Legends show run counts, are sorted by number of runs, and read down in columns.</li>
+            <li>Every chart on the Statistics page can be downloaded as an SVG or PNG image, and charts with a data table also as a CSV of their numbers. The image download keeps any highlighted or selected lines, so the image matches what is on screen.</li>
+          </ul>
+        </li>
+        <li><strong>About page</strong>
+          <ul>
+            <li>A Derived values section shows each flag pill as it appears on Run pages, with how many runs carry it, counted from the database.</li>
+            <li>A workflow diagram showing how SingleM and Weebill together turn metagenomic reads into taxonomic profiles.</li>
+          </ul>
+        </li>
+        <li><strong>Error pages</strong>
+          <ul>
+            <li>There are error pages for specific scenarios: a taxon or accession not present in the database, and network issues. All three have a report issue button that takes users to a pre-filled issue page on GitHub (with optional fields to add more). Information like the search, browser, URL and time is reported alongside.</li>
+            <li>Additionally, if a search finds no runs, a report issue button appears. The report includes the search as typed, and by sending it the user confirms they checked the search for spelling mistakes and that it follows the query syntax described on the Search page.</li>
+          </ul>
+        </li>
+        <li><strong>Website</strong>
+          <ul>
+            <li>Links to Sandpiper now show a preview card (title, description and image) when shared in Slack, X, Teams and similar apps.</li>
+            <li>The browser's Back and Forward buttons return you to where you were on a page, and # links jump to their section.</li>
           </ul>
         </li>
       </ul>`
@@ -538,13 +585,14 @@ export const CHANGELOG = [
         <li>Taxonomy page now has a Shuffle button, letting users randomise the order of sample results.</li>
         <li>Total metagenomes screened -> 913,071. Down 94 due to redacted SRA data from NCBI (Error 404).</li>
         <li>NPM update</li>
-        <li>New information present within each Run page, under *Derived information*:</li>
+        <li>New information present within each Run page, under <strong>Derived information</strong>:
         <ul>
           <li>Non-metagenome organism (Strict/Loose): Samples flagged true when the organism name recorded in NCBI names a specific species rather than a metagenome or a community (for example 'Homo sapiens' or 'Escherichia coli'). The sample may be an isolate or a single genome, or a community deposited under its host's name; the flag is judged from the recorded name only, not from the reads. Loose additionally includes vague placeholder names like 'bacterium', 'unidentified', etc.</li>
           <li>Synthetic: Samples flagged true when the organism name contains 'synthetic' or 'simulat' (simulated/simulation), or the BioSample library source is recorded as SYNTHETIC.</li>
           <li>RNA / non-DNA (Strict/Loose): Samples flagged true when the sequencing library strategy or BioSample library source indicate RNA or other non-DNA metadata related information.</li>
           <li>Domain-only (GTDB, GlobDB, or both): Derived from the condensed taxonomic profiles; samples flagged true where the condensed taxonomic profile did not resolve below domain-level classification.</li>
         </ul>
+        </li>
       </ul>`
   },
   {
@@ -560,7 +608,7 @@ export const CHANGELOG = [
         <li>Addition of low complexity flags to samples (True/False).</li>
         <li>Random search now has the ability to exclude low complexity samples.</li>
         <li>Within sequencing information, top order fraction is now displayed on each sample's page.</li>
-        <li>Within taxonomy search, a new slider allows toggling the visibility of low complexity flagged samples. When active, the distribution of low complexity flagged entries is exluded from the table.</li>
+        <li>Within taxonomy search, a new slider allows toggling the visibility of low complexity flagged samples. When active, the distribution of low complexity flagged entries is excluded from the table.</li>
         <li>Additional public metagenomes analysed = 205,695, total metagenomes screened -> 913,165.</li>
         <li>Metadata annotations procured using Kingfisher on 14th May, 2026. Raw metagenomes up to 3rd March, 2026 were screened.</li>
         <li>Version numbers are now shown for all database references (e.g. GTDB R232, GlobDB R226).</li>
@@ -634,7 +682,7 @@ export const CHANGELOG = [
     html: `<ul>
         <li>Updated to use SingleM 0.16.0, changing the species assignment and "condense" procedures</li>
         <li>Added "SPF" (SingleM Prokaryotic Fraction) statistics, previously known as "SMF" / SingleM Microbial Fraction</li>
-        <li>Community profile and SPF data: originally generated from SRA metadata collected Dec 15, 2021, using git commit of SingleM e97d171 and metapackage 'S3.metapackage_20211101.smpkg. Then renewed with SingleM v0.16.0 using metapackage S3.2.1.GTDB_r214.metapackage_20231006.smpkg.</li>
+        <li>Community profile and SPF data: originally generated from SRA metadata collected Dec 15, 2021, using git commit of SingleM e97d171 and metapackage S3.metapackage_20211101.smpkg. Then renewed with SingleM v0.16.0 using metapackage S3.2.1.GTDB_r214.metapackage_20231006.smpkg.</li>
         <li>Community profiles can be downloaded in bulk from <a href="https://zenodo.org/doi/10.5281/zenodo.10547493">Zenodo</a>.</li>
       </ul>`
   }
@@ -664,7 +712,7 @@ const METALOG_TILES = [
 
 export default {
   name: 'About',
-  components: { PageRail },
+  components: { PageRail, FlagSummary },
   title: 'About - Sandpiper',
   data: function () {
     return {
@@ -689,6 +737,13 @@ export default {
   },
 
   computed: {
+    // Runs per flag, counted by the server (the recorded figures show until it answers).
+    flag_summaries () {
+      return flagCountsState.summaries
+    },
+    flag_total () {
+      return flagCountsState.totalRuns.toLocaleString('en-US')
+    },
     gold_tiles () {
       const counts = this.gold_counts
       const share = counts && this.num_runs ? (100 * counts.runs / this.num_runs).toFixed(1) + '%' : '—'
@@ -716,6 +771,7 @@ export default {
     // The template has no data gate -- the page renders immediately.
     stopPageLoading()
     this.fetchData()
+    loadFlagCounts()
   },
   mounted () {
     this.observeSections()
