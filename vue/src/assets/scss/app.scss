@@ -68,6 +68,53 @@ $colors: map-merge($colors, $addColors);
   --color-grey-mid: #666;
   --color-ink-strong: hsl(0, 0%, 25%);
   --color-accent-deep: hsl(174, 62%, 22%);
+  --color-ink-soft: hsl(0, 0%, 35%);
+  // Links inside the dark help popovers.
+  --color-link-on-dark: #8ecbff;
+  --color-rule-soft: hsl(0, 0%, 90%);
+
+  // A fault: the red of a missing profile, and its lighter form for text on a dark popover.
+  --color-status-bad: hsl(348, 75%, 42%);
+  --color-status-bad-ink: hsl(352, 100%, 72%);
+  // The pale red fill of an error box.
+  --color-status-bad-fill: hsl(348, 80%, 96%);
+  // The red of a button that reports a problem, when hovered.
+  --color-status-bad-deep: hsl(348, 78%, 32%);
+  // The load-error box: a caution yellow with dark text, and the orange that fills its warning triangle.
+  --color-caution: hsl(47, 100%, 82%);
+  --color-caution-ink: hsl(0, 0%, 12%);
+  --color-caution-mark: hsl(24, 96%, 52%);
+  --color-caution-mark-edge: hsl(20, 90%, 34%);
+  // How far the text sits inside the yellow status box; everything under the box starts at the same place.
+  --status-box-inset: clamp(var(--space-4), 0.4rem + 3.2vw, var(--space-8));
+  // The dark popover behind the Run page's pill tooltips.
+  --color-popover: rgba(25, 25, 35, 0.97);
+  // The fill of a Run page meter: good, caution, bad, neutral, and "no judgment" grey.
+  --color-meter-good: hsl(141, 60%, 40%);
+  --color-meter-warn: hsl(38, 95%, 50%);
+  --color-meter-bad: hsl(348, 85%, 55%);
+  --color-meter-neutral: hsl(174, 55%, 32%);
+  --color-meter-off: hsl(0, 0%, 65%);
+  // Links to each source database in the Sample information help: pastel at rest, darker on hover and click.
+  --color-source-ncbi: #8fb8de;
+  --color-source-ncbi-hover: #0f3f73;
+  --color-source-ncbi-active: #0a2a4d;
+  --color-source-ena: #92c98a;
+  --color-source-ena-hover: #1b5218;
+  --color-source-ena-active: #113410;
+  --color-source-ddbj: #f0b86e;
+  --color-source-ddbj-hover: #7a4800;
+  --color-source-ddbj-active: #4d2e00;
+  --color-source-metalog: #b89fd9;
+  --color-source-metalog-hover: #45266f;
+  --color-source-metalog-active: #2b1748;
+  // Publication chips on the Run page: from Metalog (green), from GOLD (gold), and the hover state.
+  --color-pub-metalog-edge: #5fa66b;
+  --color-pub-metalog-fill: #e3f3e6;
+  --color-pub-gold-edge: #c9a227;
+  --color-pub-gold-fill: #faf1d2;
+  --color-pub-hover-edge: hsl(271, 55%, 55%);
+  --color-pub-hover-fill: hsl(271, 45%, 97%);
 
   // White and black at a given opacity (the number is the percentage), for text and edges over dark or photo backgrounds.
   --white-12: rgba(255, 255, 255, 0.12);
@@ -106,6 +153,15 @@ $colors: map-merge($colors, $addColors);
 
   // Colour tokens for the teal brand and its neutrals.
   --color-accent: hsl(174, 62%, 28%);
+  // The chosen option of a toggle button group (Buefy's own purple, as those buttons have always shown).
+  --color-chosen: #7957d5;
+  --color-chosen-ink: #fff;
+  // The GTDB / GlobDB switch, as the taxonomy page paints it (Buefy's is-info blue and Bulma's is-warning amber).
+  // Every place that switches between the two databases uses these.
+  --color-gtdb: #167df0;
+  --color-gtdb-ink: #fff;
+  --color-globdb: #ffe08a;
+  --color-globdb-ink: rgba(0, 0, 0, 0.7);
   --color-accent-strong: hsl(174, 62%, 24%);
   --color-accent-rule: hsl(174, 30%, 86%);
   --color-ink: hsl(0, 0%, 22%);
@@ -213,6 +269,22 @@ h1, h2, h3 {
 .button:active {
   transform: scale(0.97);
 }
+// The second action beside a primary button: white, a heavy ink outline.
+.button.is-ink-outline {
+  border: 2px solid var(--color-ink);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.button.is-ink-outline:hover {
+  border-color: var(--color-ink);
+  background: var(--color-surface-tint);
+  color: var(--color-ink);
+}
+.button.is-ink-outline:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
 
 // For SMF
 // red
@@ -251,4 +323,138 @@ $smf_low: #ff0000;
 // area (and nudged the Any button) whenever a field turned red.
 .search-autocomplete-wrap .control.has-icons-right > .input {
   padding-right: calc(0.75em - 1px);
+}
+
+// Segmented control: a row of options in one quiet track, the chosen one lifted onto it. Put `segmented` on a
+// `<b-field grouped>` of `<b-radio-button>`s, or on a `.buttons.has-addons` of toggle buttons (the chosen one
+// carries aria-pressed="true"). Add `is-compact` beside small form fields, and `is-coloured` where each option has
+// a Buefy `type` (is-info, is-warning) whose colour the chosen pill should take. A pill can also take its own colours
+// through --segmented-active-bg and --segmented-active-ink. The radio inputs are Buefy's, so keyboard and
+// screen-reader behaviour is unchanged.
+//
+// b-field puts its class on the outer wrapper; the row of buttons is the `.field.is-grouped` inside its `.field-body`.
+.field.segmented { display: block; width: fit-content; max-width: 100%; }
+.has-text-centered .field.segmented { margin-left: auto; margin-right: auto; }
+.field.segmented > .field-body { display: block; }
+.field.segmented > .field-body > .field.is-grouped,
+.buttons.has-addons.segmented {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 3px;
+  background: var(--color-track);
+  border-radius: 10px;
+}
+.field.segmented .field.is-grouped > .control,
+.field.segmented .field.is-grouped > .control:not(:last-child) { margin: 0; }
+.segmented .b-radio.button,
+.buttons.has-addons.segmented .button {
+  height: 2.125rem;
+  margin: 0;
+  padding: 0 var(--space-4);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  box-shadow: none;
+  position: relative;
+  z-index: 1;
+  transition: background-color 150ms ease-out, color 150ms ease-out, box-shadow 150ms ease-out;
+}
+.segmented .b-radio.button:hover,
+.buttons.has-addons.segmented .button:hover {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
+}
+.segmented .b-radio.button:has(input:checked),
+.buttons.has-addons.segmented .button[aria-pressed="true"] {
+  --pill-bg: var(--segmented-active-bg, var(--color-surface));
+  --pill-ink: var(--segmented-active-ink, var(--color-accent-strong));
+  color: var(--pill-ink);
+  background: var(--pill-bg);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+// The chosen option keeps the colour of its Buefy type, as the buttons did before (GTDB blue, GlobDB amber: see
+// --color-gtdb and --color-globdb).
+.segmented.is-coloured .b-radio.button.is-info:has(input:checked) { --pill-ink: var(--color-gtdb-ink); --pill-bg: var(--color-gtdb); }
+.segmented.is-coloured .b-radio.button.is-warning:has(input:checked) { --pill-ink: var(--color-globdb-ink); --pill-bg: var(--color-globdb); }
+.segmented.is-coloured .b-radio.button.is-primary:has(input:checked) { --pill-ink: #{$primary-invert}; --pill-bg: #{$primary}; }
+.buttons.has-addons.segmented.is-coloured .button[aria-pressed="true"] { --pill-ink: var(--color-chosen-ink); --pill-bg: var(--color-chosen); }
+.segmented .b-radio.button:has(input:focus-visible),
+.buttons.has-addons.segmented .button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.segmented .b-radio.button[disabled],
+.buttons.has-addons.segmented .button[disabled] { opacity: 0.45; cursor: not-allowed; }
+.segmented.is-compact > .field-body > .field.is-grouped,
+.buttons.has-addons.segmented.is-compact { border-radius: 8px; }
+.segmented.is-compact .b-radio.button,
+.buttons.has-addons.segmented.is-compact .button { height: 1.625rem; padding: 0 var(--space-3); font-size: 0.8rem; border-radius: 6px; }
+// The sliding pill (v-segmented-thumb): one pseudo-element on the row of options, moved under the chosen option. Each
+// chosen option then stops painting its own pill. The directive sets data-thumb on the row and the --thumb-* values.
+[data-thumb] { position: relative; }
+[data-thumb]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--thumb-w, 0);
+  height: var(--thumb-h, 0);
+  transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
+  background: var(--thumb-bg, var(--color-surface));
+  border-radius: 7px;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 22%, transparent);
+  pointer-events: none;
+}
+.is-compact[data-thumb]::before,
+.is-compact > .field-body > [data-thumb]::before { border-radius: 6px; }
+[data-thumb-empty]::before { opacity: 0; }
+[data-thumb="ready"]::before {
+  transition: transform 240ms cubic-bezier(0.3, 0.7, 0.2, 1), width 240ms cubic-bezier(0.3, 0.7, 0.2, 1),
+    height 240ms cubic-bezier(0.3, 0.7, 0.2, 1), background-color 200ms ease-out, opacity 150ms ease-out;
+}
+.segmented [data-thumb] .b-radio.button:has(input:checked),
+.buttons.has-addons.segmented[data-thumb] .button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-thumb="ready"]::before { transition: none; }
+}
+@media (max-width: 640px) {
+  // A phone has no room for the options side by side at full width, so they share the row and wrap their text.
+  .field.segmented, .field.segmented > .field-body > .field.is-grouped { width: 100%; }
+  .field.segmented .field.is-grouped > .control { flex: 1 1 0; min-width: 0; }
+  .segmented .b-radio.button { width: 100%; padding: 0 var(--space-2); font-size: 0.82rem; line-height: 1.15; white-space: normal; }
+}
+
+// Sortable table headings (Buefy b-table). Buefy pins the sort arrow to the
+// heading's right edge (its left edge on numeric columns) with absolute
+// positioning, so it lands on top of a heading that wraps and on the wrong side
+// of numeric ones. Here the arrow sits in the line, straight after the words,
+// on every column; it keeps its space while hidden so headings never shift.
+.b-table .table th.is-sortable .th-wrap {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 0.3rem;
+  &.is-centered { justify-content: center; }
+  // An empty twin of the arrow on the other side, so a centred heading stays
+  // centred over its column's values.
+  &.is-centered::before { content: ""; flex: none; width: 1rem; }
+  &.is-numeric { flex-direction: row; width: auto; }
+  &.is-numeric:not(.is-centered) { justify-content: flex-end; }
+  .sort-icon {
+    position: static;
+    flex: none;
+    margin: 0;
+    transform: none;
+    transition: transform 150ms ease-out;
+  }
+  .sort-icon.is-desc { transform: rotate(180deg) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .b-table .table th.is-sortable .th-wrap .sort-icon { transition: none; }
 }
