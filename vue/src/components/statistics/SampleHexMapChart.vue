@@ -8,12 +8,12 @@
       {{ data.width }}° across (about {{ hex_km }} km at the equator), and each hexagon is shaded by how many runs were
       collected inside it: the darker the hexagon, the more runs. Areas without a hexagon have no runs. Use the buttons
       below to switch between host-associated and ecological samples; both use the same colour scale, so the two maps
-      can be compared. The bars on the right show how many runs fall in each {{ data.cell }}° band of latitude. Hover
+      can be compared. <template v-if="strip_on">The bars on the right show how many runs fall in each {{ data.cell }}° band of latitude. </template>Hover
       over a hexagon to see its run count, or click it to keep it selected.
     </p>
     <p v-if="!has_hexes" class="stat-note map-missing" role="alert">The map's hexagon counts were not returned by the server, so the density map cannot be drawn.</p>
     <template v-else>
-      <b-field grouped role="group" aria-label="Type of sample shown on the map" class="map-switch">
+      <b-field grouped role="group" aria-label="Type of sample shown on the map" v-segmented-thumb class="map-switch segmented">
         <b-radio-button v-model="view" :name="view_name" native-value="host_associated" type="is-primary" class="map-view-host_associated">Host-associated</b-radio-button>
         <b-radio-button v-model="view" :name="view_name" native-value="ecological" type="is-primary" class="map-view-ecological">Ecological</b-radio-button>
       </b-field>
@@ -22,7 +22,7 @@
           <span class="ramp-swatch" :style="{ background: ramp_css }" aria-hidden="true"></span>
           {{ view_label }} runs per hexagon
         </span>
-        <span class="export-skip">Zoom: hold Ctrl (⌘ on a Mac) and scroll over the map, or pinch; drag to pan. Zoom in for finer coastlines and country names. Reset returns to the whole world.</span>
+        <span class="export-skip">Zoom: scroll over the map, or pinch; drag to pan. Zoom in for finer coastlines and country names. Reset returns to the whole world.</span>
       </p>
       <div class="map-box">
         <div class="map-wrap" @pointerleave="clear($event)">
@@ -31,7 +31,7 @@
             <!-- The zoom level, shown only while the map is being zoomed and for a moment after. -->
             <span v-if="zoom_level_shown" class="map-zoom-level" aria-hidden="true">{{ Math.round(zoom.k * 100) }}%</span>
           </div>
-          <svg ref="svg" :viewBox="`0 0 ${compact ? W : W + STRIP + PAD_RIGHT} ${H + LEGEND_ROW}`" role="img" :aria-label="aria">
+          <svg ref="svg" :viewBox="`0 0 ${strip_on ? W + STRIP + PAD_RIGHT : W} ${H + LEGEND_ROW + (narrow ? NARROW_LEGEND_EXTRA : 0)}`" :class="{ 'is-narrow': narrow }" role="img" :aria-label="aria">
             <defs>
               <clipPath :id="clip_map"><rect :width="W" :height="H" /></clipPath>
               <clipPath :id="clip_strip"><rect :x="W" :width="STRIP + PAD_RIGHT" :height="H" /></clipPath>
@@ -62,7 +62,7 @@
               </g>
             </g>
             <rect :width="W" :height="H" class="map-frame" />
-            <g v-if="!compact" class="map-guides" aria-hidden="true">
+            <g v-if="strip_on" class="map-guides" aria-hidden="true">
               <g v-for="guide in guides" :key="guide.label">
                 <line :x1="guide.x" :x2="guide.x" y1="0" :y2="H" class="map-guide" />
                 <text :x="guide.x" :y="H + 13" class="map-guide-label">{{ guide.label }}</text>
@@ -70,21 +70,25 @@
               <text :x="W + STRIP_GAP" :y="H + 31" class="map-guide-title">Runs per latitude band</text>
             </g>
             <!-- The bars follow the map's vertical zoom and pan so each stays level with its band of latitude. -->
-            <g v-if="!compact" :clip-path="`url(#${clip_strip})`">
+            <g v-if="strip_on" :clip-path="`url(#${clip_strip})`">
               <g class="map-bands" :transform="strip_transform">
                 <line :x1="W" :x2="W + STRIP" :y1="equator" :y2="equator" class="map-equator" />
                 <rect v-for="band in bands" :key="band.lat" :x="W + STRIP_GAP" :y="band.y" :width="band.width" :height="band.h"
-                      class="band" :class="['band-' + view, { 'is-selected': selected_band && selected_band.lat === band.lat }]"><title>{{ band.title }}</title></rect>
+                      class="band" :class="['band-' + view, { 'is-selected': selected_band && selected_band.lat === band.lat, 'is-locked': locked_band_lat === band.lat }]"><title>{{ band.title }}</title></rect>
+                <!-- Invisible full-width rows, so a click anywhere level with a bar (not only on the bar) picks its band. -->
+                <rect v-for="row in band_rows" :key="'row-' + row.lat" :x="W + STRIP_GAP" :y="row.y" :width="STRIP - STRIP_GAP" :height="row.h"
+                      class="band-hit" @pointerenter="pick_band($event, row)" @pointerleave="clear_band($event)" @click="toggle_band(row)" />
               </g>
             </g>
+            <text v-if="strip_on && band_label" :x="W + STRIP_GAP" :y="H + 46" class="map-band-count">{{ band_label }}</text>
             <!-- Colour scale, under the map. It stays fixed while the map zooms; the marker shows the hexagon under the pointer. -->
             <g class="map-legend" aria-hidden="true">
               <rect x="0" :y="legend_top" :width="W" :height="LEGEND_BAR" :fill="`url(#${ramp_id})`" class="legend-bar" />
               <g v-for="tick in legend_ticks" :key="tick.label">
                 <line :x1="tick.x" :x2="tick.x" :y1="legend_top + LEGEND_BAR" :y2="legend_top + LEGEND_BAR + 4" class="legend-tick" />
-                <text :x="tick.x" :y="legend_top + LEGEND_BAR + 15" class="legend-tick-label" :text-anchor="tick.anchor">{{ tick.label }}</text>
+                <text :x="tick.x" :y="legend_top + LEGEND_BAR + (narrow ? 40 : 15)" class="legend-tick-label" :text-anchor="tick.anchor">{{ tick.label }}</text>
               </g>
-              <text :x="W / 2" :y="legend_top + LEGEND_BAR + 32" class="legend-title">{{ view_label }} runs per hexagon</text>
+              <text :x="W / 2" :y="legend_top + LEGEND_BAR + (narrow ? 84 : 32)" class="legend-title">{{ view_label }} runs per hexagon</text>
               <g v-if="marker" class="legend-marker">
                 <line :x1="marker.x" :x2="marker.x" :y1="legend_top" :y2="legend_top + LEGEND_BAR" class="legend-marker-line" />
                 <polygon :points="marker.arrow" class="legend-marker-arrow" />
@@ -104,6 +108,7 @@ import ChartDownload from '@/components/statistics/ChartDownload.vue'
 import { markRaw } from 'vue'
 import { hexMapTable } from '@/components/statistics/chartTables'
 import * as d3 from 'd3'
+import { blockPageGestures } from '@/components/mapStyles'
 import { mesh } from 'topojson-client'
 import { DETAIL_LEVELS, COUNTRY_LABEL_ZOOM, landOf, worldLabels, countryLabelsOf, visibleCountryLabels } from '@/components/statistics/worldGeometry'
 import countries110m from 'world-atlas/countries-110m.json'
@@ -131,6 +136,10 @@ const STRIP = 120
 const STRIP_GAP = 14
 // Extra width past the bars so the scale's caption is not cut off.
 const PAD_RIGHT = 40
+// On a phone the map is drawn about a third of its natural size, so its text is drawn larger to stay
+// readable, and the latitude-band bars (which would take a quarter of that width) are left out.
+const NARROW_QUERY = '(max-width: 640px)'
+const NARROW_LEGEND_EXTRA = 62
 // Room under the map for the colour scale: a gap for its marker, the bar, then its tick labels and title.
 const LEGEND_GAP = 18
 const LEGEND_BAR = 12
@@ -174,7 +183,7 @@ export default {
   data () {
     nextMapId += 1
     return {
-      view: 'host_associated', hovered: null, locked: null, zoom_level_shown: false, W, STRIP, STRIP_GAP, PAD_RIGHT, LEGEND_BAR, LEGEND_ROW,
+      narrow: false, NARROW_LEGEND_EXTRA, view: 'host_associated', hovered: null, locked: null, hovered_band_lat: null, locked_band_lat: null, zoom_level_shown: false, W, STRIP, STRIP_GAP, PAD_RIGHT, LEGEND_BAR, LEGEND_ROW,
       zoom: { k: 1, x: 0, y: 0 }, LABEL_SIZE,
       topology: markRaw(countries110m),
       clip_map: `hex-map-clip-${nextMapId}`, clip_strip: `hex-strip-clip-${nextMapId}`, ramp_id: `hex-ramp-${nextMapId}`,
@@ -190,6 +199,7 @@ export default {
       const isPicked = this.selectable && this.chosen.includes(this.hovered.key)
       return isPicked ? `${this.hovered.title} Picked for the search: click it again to drop it.` : this.hovered.title
     },
+    strip_on () { return !this.compact && !this.narrow },
     has_hexes () { return Array.isArray(this.data.hexes) && this.data.width > 0 },
     projection () {
       return d3.geoEquirectangular().fitExtent([[0, 0], [W, W / 2]], { type: 'Sphere' })
@@ -309,12 +319,39 @@ export default {
     },
     // The band of latitude the selected hexagon's centre lies in, as the bars below the map divide the globe.
     selected_band () {
-      if (!this.selected) return null
       const size = this.data.cell
-      const lat = Math.floor(this.selected.lat / size) * size
+      let lat = this.locked_band_lat ?? this.hovered_band_lat
+      if (lat === null || lat === undefined) {
+        if (!this.selected) return null
+        lat = Math.floor(this.selected.lat / size) * size
+      }
       const top = this.projection([0, lat + size])[1]
       const bottom = this.projection([0, lat])[1]
       return { lat, y: top, h: bottom - top }
+    },
+    // Every band of latitude, whether or not it has runs, as the rows that catch pointer events.
+    band_rows () {
+      const size = this.data.cell
+      const rows = []
+      for (let lat = -90; lat < 90; lat += size) {
+        const top = this.projection([0, lat + size])[1]
+        const bottom = this.projection([0, lat])[1]
+        rows.push({ lat, y: top, h: bottom - top })
+      }
+      return rows
+    },
+    band_runs () {
+      const byLat = new Map()
+      this.data.cells.forEach(cell => {
+        byLat.set(cell.lat, (byLat.get(cell.lat) || 0) + (cell[this.view] || 0))
+      })
+      return byLat
+    },
+    // Printed under "Runs per latitude band" for the band that is picked.
+    band_label () {
+      if (!this.selected_band) return ''
+      const runs = this.band_runs.get(this.selected_band.lat) || 0
+      return `${count_text(runs)} ${runs === 1 ? 'run' : 'runs'} per band`
     },
     // Runs of the chosen type in each band of latitude.
     bands () {
@@ -342,16 +379,18 @@ export default {
     this.detail_loading = new Set()
   },
   mounted () {
+    this.narrow_query = window.matchMedia(NARROW_QUERY)
+    this.narrow = this.narrow_query.matches
+    this.narrow_query.addEventListener('change', this.on_narrow_change)
     if (!this.has_hexes) return
     this.zoom_behaviour = d3.zoom()
       .scaleExtent([1, ZOOM_MAX])
       .translateExtent([[0, 0], [W, this.H]])
       .extent([[0, 0], [W, this.H]])
-      // Scrolling zooms the map only while Ctrl (or ⌘) is held, so a plain scroll keeps moving the page.
-      // A trackpad pinch arrives as a Ctrl + scroll, so it zooms too. One-finger swipes keep scrolling
-      // the page until the map is zoomed in, so touch users are never stuck on it.
+      // Over the map, scrolling and pinching only zoom the map and stop at its limits: the page neither scrolls
+      // nor zooms. One-finger swipes keep scrolling the page until the map is zoomed in, so touch users are never stuck on it.
       .filter(event => {
-        if (event.type === 'wheel') return event.ctrlKey || event.metaKey
+        if (event.type === 'wheel') return true
         if (event.type.startsWith('touch')) return event.touches.length > 1 || this.zoom.k > 1
         return !event.button
       })
@@ -363,8 +402,11 @@ export default {
       })
       .on('zoom', event => { this.zoom = { k: event.transform.k, x: event.transform.x, y: event.transform.y } })
     d3.select(this.$refs.svg).call(this.zoom_behaviour)
+    this.release_gestures = blockPageGestures(this.$refs.svg)
   },
   beforeUnmount () {
+    if (this.narrow_query) this.narrow_query.removeEventListener('change', this.on_narrow_change)
+    if (this.release_gestures) this.release_gestures()
     if (this.$refs.svg) d3.select(this.$refs.svg).on('.zoom', null)
     clearTimeout(this.zoom_level_timer)
   },
@@ -372,6 +414,8 @@ export default {
     view (view) {
       this.hovered = null
       this.locked = null
+      this.hovered_band_lat = null
+      this.locked_band_lat = null
       this.$emit('view-change', view)
     },
     'zoom.k' () {
@@ -380,6 +424,7 @@ export default {
     }
   },
   methods: {
+    on_narrow_change (event) { this.narrow = event.matches },
     // Runs in every hexagon, host-associated and ecological.
     table () {
       return hexMapTable(this.data)
@@ -434,6 +479,16 @@ export default {
       if (this.selectable) this.$emit('toggle', hex.key)
       else this.toggle_lock(hex)
     },
+    // The latitude bars highlight their band across the map: hover previews, a click keeps it (click again to release).
+    pick_band (event, band) {
+      if (event.pointerType === 'mouse') this.hovered_band_lat = band.lat
+    },
+    clear_band (event) {
+      if (event.pointerType === 'mouse') this.hovered_band_lat = null
+    },
+    toggle_band (band) {
+      this.locked_band_lat = this.locked_band_lat === band.lat ? null : band.lat
+    },
     // Clicking the locked hexagon again releases it.
     toggle_lock (hex) {
       this.locked = this.locked && this.locked.key === hex.key ? null : hex
@@ -477,8 +532,11 @@ export default {
 .map-world-label.is-ocean { fill: hsl(205, 45%, 32%); font-style: italic; }
 .map-equator { vector-effect: non-scaling-stroke; stroke: var(--color-ink-muted); stroke-width: 0.8; stroke-dasharray: 4 5; opacity: 0.55; pointer-events: none; }
 .band { vector-effect: non-scaling-stroke; stroke: var(--color-ink); stroke-width: 0.4; }
+.band-hit { fill: transparent; cursor: pointer; }
+.map-band-count { font-size: 11px; font-weight: 600; fill: var(--color-ink); }
 .band.is-selected { stroke-width: 1.6; stroke: var(--color-accent); }
-.map-band-shade { fill: var(--color-accent); opacity: 0.1; pointer-events: none; }
+.band.is-locked { stroke-width: 2.4; }
+.map-band-shade { fill: var(--color-accent); opacity: 0.16; pointer-events: none; }
 .band-host_associated { fill: var(--color-sample-host); }
 .band-ecological { fill: var(--color-sample-ecological); }
 .legend-bar { stroke: var(--color-ink-muted); stroke-width: 0.6; }
@@ -487,15 +545,12 @@ export default {
 .legend-title { font-size: 11px; text-anchor: middle; fill: var(--color-ink-muted); }
 .legend-marker-line { stroke: var(--color-ink); stroke-width: 1.6; }
 .legend-marker-arrow { fill: var(--color-ink); }
+.map-wrap svg.is-narrow .legend-tick-label, .map-wrap svg.is-narrow .legend-title, .map-wrap svg.is-narrow .legend-marker-label { font-size: 34px; }
 .legend-marker-label { font-size: 11px; font-weight: 600; fill: var(--color-ink); paint-order: stroke; stroke: var(--color-surface); stroke-width: 3px; stroke-linejoin: round; }
 .map-switch { margin-top: var(--space-4); }
-/* The selected button takes the colour its hexagons and bars have on the map. */
-.map-view-host_associated :deep(.button.is-selected),
-.map-view-host_associated :deep(.button.is-selected:hover),
-.map-view-host_associated :deep(.button.is-selected:focus) { background-color: var(--color-sample-host); border-color: var(--color-sample-host); color: var(--color-white); }
-.map-view-ecological :deep(.button.is-selected),
-.map-view-ecological :deep(.button.is-selected:hover),
-.map-view-ecological :deep(.button.is-selected:focus) { background-color: var(--color-sample-ecological); border-color: var(--color-sample-ecological); color: var(--color-ink); }
+/* The chosen option takes the colour its hexagons and bars have on the map. */
+.map-view-host_associated { --segmented-active-bg: var(--color-sample-host); --segmented-active-ink: var(--color-white); }
+.map-view-ecological { --segmented-active-bg: var(--color-sample-ecological); --segmented-active-ink: var(--color-ink); }
 .map-key { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-2); }
 .ramp-swatch { display: inline-block; width: 3.5rem; height: 0.7rem; margin-right: var(--space-2); vertical-align: baseline; border: 1px solid var(--color-ink-muted); border-radius: 2px; }
 .map-hover { box-sizing: border-box; min-height: 3.5rem; margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); overflow-y: auto; max-width: none; }
