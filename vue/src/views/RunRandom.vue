@@ -1,18 +1,20 @@
 <template>
-  <div>
-    <section class="section container">
-      Randomly choosing an accession ..
-    </section>
-  </div>
+  <page-status :error="error_message" loading-text="Randomly choosing an accession .." @retry="fetchData" />
 </template>
 
 <script>
 
 import { fetchRandomAccession } from '@/api'
 import { stopPageLoading } from '@/store/pageLoading'
+import { describeError } from '@/utils/describeError'
+import PageStatus from '@/components/PageStatus.vue'
 
 export default {
   name: 'Random',
+  components: { PageStatus },
+  data () {
+    return { error_message: null }
+  },
   created () {
     // The template has no data gate -- it always shows the "choosing..."
     // message, so it's never actually a blank page.
@@ -38,25 +40,26 @@ export default {
   },
   methods: {
     fetchData () {
+      this.error_message = null
       fetchRandomAccession(this.host, this.ecological, this.two_gbp, this.exclude_strict_low_complexity, this.non_human_host)
         .then(response => {
           const acc = response.data.run
           // Keep the filters in the run URL so drawing another random run from
           // the sticky search bar reuses the same criteria.
-          this.$router.push({ name: 'Run', params: { accession: acc }, query: { ...this.$route.query } })
+          // replace, not push: this page only redirects, so back must not land on it again
+          this.$router.replace({ name: 'Run', params: { accession: acc }, query: { ...this.$route.query } })
         })
-        .catch(() => {
-          this.$buefy.toast.open({
-            message: 'Could not pick a random run, please try again',
-            type: 'is-danger'
-          })
-          this.$router.push({ name: 'Search' })
+        .catch(error => {
+          this.error_message = describeError(error)
         })
     }
   },
   watch: {
-    // call again the method if the route changes
-    $route: 'fetchData'
+    // Draw again when this page is asked again with other filters; the route also
+    // changes when this page redirects to the run, which must not draw a second one.
+    $route (to) {
+      if (to.name === 'RunRandom') this.fetchData()
+    }
   }
 }
 </script>
