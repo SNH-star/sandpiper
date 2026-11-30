@@ -8,7 +8,6 @@
 
 <script>
 import rnaIcon from '@/assets/RNA-white.png'
-import domainOnlyIcon from '@/assets/domain-only-white.svg'
 import { reactive } from 'vue'
 import { fetchFlagCounts } from '@/api'
 
@@ -61,8 +60,8 @@ export const QC_FLAG_DEFS = [
     field: 'domain_only_both',
     label: 'Domain-only',
     hint: 'This sample’s profile does not resolve below domain level in either GTDB or GlobDB, so almost nothing in it could be classified more finely.',
-    // A tree that stops at its first node: nothing below domain level.
-    image: domainOnlyIcon,
+    // A tree from its top node: the profile stops at domain level.
+    icon: 'sitemap',
     cssClass: 'run-qc-flag-domain-only'
   }
 ]

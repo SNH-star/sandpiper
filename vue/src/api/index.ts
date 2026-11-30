@@ -29,6 +29,11 @@ export function fetchSandpiperStatistics () {
   return axios.get(`${API_URL}/sandpiper_statistics`)
 }
 
+// Runs per flag, counted by the server from the database.
+export function fetchFlagCounts () {
+  return axios.get(`${API_URL}/flag_counts`)
+}
+
 export function fetchRunMetadata (runId: string) {
   return axios.get(`${API_URL}/metadata/${runId}`)
 }
@@ -115,7 +120,7 @@ export function fetchTaxonomyMapCellStudies (
 
 export function fetchTaxonomySearchHints (taxonomy: string, taxonomyType?: string, signal?: AbortSignal) {
   const taxonomyTypeParam = taxonomyType ? `?taxonomy_type=${taxonomyType}` : ''
-  return axios.get(`${API_URL}/taxonomy_search_hints/${taxonomy}${taxonomyTypeParam}`, { signal })
+  return axios.get(`${API_URL}/taxonomy_search_hints/${encodeURIComponent(taxonomy)}${taxonomyTypeParam}`, { signal })
 }
 
 export function fetchSearchFieldValues (field: string, query: string, signal?: AbortSignal) {
@@ -127,7 +132,7 @@ export function fetchRandomAccession(host: boolean, ecological: boolean, two_gbp
 }
 
 export function fetchAccession(accession: string) {
-  return axios.get(`${API_URL}/accession/${accession}`)
+  return axios.get(`${API_URL}/accession/${encodeURIComponent(accession.trim())}`)
 }
 
 export function verifyRecaptcha (token: string) {
@@ -207,4 +212,10 @@ export function queryCsvUrl (
     params.set(key, String(value))
   }
   return `${API_URL}/query_search_csv?${params}`
+}
+
+// The text to show a reader when a request fails: the server's own message
+// when it sent one, otherwise the network or client error's.
+export function describeError (error: any): string {
+  return error?.response?.data?.error || error?.message || 'Something went wrong.'
 }
