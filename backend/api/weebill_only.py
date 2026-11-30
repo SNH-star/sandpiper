@@ -1,4 +1,5 @@
-"""Runs Weebill introduced: in the Weebill-integrated profile but with no SingleM marker-gene hits.
+"""Runs Weebill introduced: in the Weebill-integrated profile but with no SingleM marker-gene results
+(none found, or absent from SingleM's OTU table).
 
 ``sandpiper.weebill_only_load`` stores their run IDs in the small table ``weebill_only_runs``. It is
 a table of its own, not a column of ``parsed_sample_attributes``, so a database built before the

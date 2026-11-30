@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""List the runs Weebill introduced: in Weebill's condensed table but with no SingleM marker-gene hits.
+"""List the runs Weebill introduced: in Weebill's condensed table but with no SingleM marker-gene results.
+
+The flag cannot tell two cases apart: SingleM found no marker genes in the run, or its output is not in
+the OTU table (for example a rerun that was never merged). Both leave a profile made by Weebill alone.
 
 A run has marker-gene hits when it appears in SingleM's OTU table (one row per OTU, with a
 ``sample`` column). The Weebill-integrated condensed table (the build's CONDENSED_OTU_TABLE,
@@ -36,7 +39,7 @@ def read_samples(path: str) -> Set[str]:
 
 
 def weebill_only_accessions(weebill_samples: Iterable[str], singlem_samples: Iterable[str]) -> List[str]:
-    """Runs Weebill profiled that SingleM found no marker genes in, sorted."""
+    """Runs Weebill profiled that are missing from SingleM's OTU table (no marker genes found, or not merged), sorted."""
     return sorted(set(weebill_samples) - set(singlem_samples))
 
 

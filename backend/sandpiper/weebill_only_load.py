@@ -1,4 +1,4 @@
-"""Store the runs Weebill introduced (no SingleM marker-gene hits) in the table ``weebill_only_runs``.
+"""Store the runs Weebill introduced (no SingleM marker-gene results: none found, or absent from SingleM's OTU table) in the table ``weebill_only_runs``.
 
 ``bin/find_weebill_only.py`` writes the list of accessions. This (re)creates the one-column table
 of their run IDs. It changes no other table, so it can be run on a finished database, and running
