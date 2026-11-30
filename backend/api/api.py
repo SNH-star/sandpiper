@@ -876,7 +876,11 @@ def fetch_metadata(sample_name):
 
     metadata = NcbiMetadata.query.filter_by(acc=sample_name).all()
     if metadata == [] or metadata is None:
-        return jsonify({ "error": 'No metadata found for '+sample_name+'. This likely means that this run was not included when the list of runs to analyse was gathered ('+__scrape_date__+').' })
+        # A run Sandpiper does not have: `not_found` lets the Run page show its not-found page, not a load failure.
+        return jsonify({
+            'not_found': True,
+            'error': f'No metadata found for {sample_name}. If you believe this is a real run, let us know.'
+        })
     meta = metadata[0]
 
     metadata_dict = meta.to_displayable_dict()
@@ -1518,7 +1522,9 @@ TAXON_HINTS_ONE_DATABASE_SQL = (
 
 @api.route('/taxonomy_search_hints/<string:taxon>', methods=('GET',))
 def taxonomy_search_hints(taxon):
-    if len(taxon) < 3: return jsonify(['3 or more characters are required'])
+    # Always {'taxonomies': [...]}: too short or no match is an empty list, not a message in its place.
+    if len(taxon) < 3:
+        return jsonify({'taxonomies': []})
     taxonomy_type = request.args.get('taxonomy_type', None)
 
     # Underscores are wildcards, but we don't want that since there are names like p__Actinobacteria
@@ -1530,9 +1536,6 @@ def taxonomy_search_hints(taxon):
     taxonomies = []
     for r in results:
         taxonomies.append(r)
-    if len(taxonomies) == 0:
-        return jsonify(['no taxonomy found for '+taxon])
-
     return jsonify({ 'taxonomies': [t.name for t in taxonomies] })
 
 # Universal search bar autocomplete: value suggestions for the
