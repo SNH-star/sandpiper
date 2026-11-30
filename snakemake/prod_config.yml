@@ -49,7 +49,7 @@ INCLUDE_INDICPIPER: true
 # INCLUDE_GOLD: false skips it and copies the db forward unchanged.
 INCLUDE_GOLD: true
 
-# Flags the runs Weebill introduced (no SingleM marker-gene hits): bin/find_weebill_only.py compares
+# Flags the runs Weebill introduced (no SingleM marker-gene results: none found, or absent from the OTU table): bin/find_weebill_only.py compares
 # CONDENSED_OTU_TABLE with OTU_TABLE, then add_weebill_only_to_backend_db sets parsed_sample_attributes.weebill_only.
 # false skips it and copies the db forward unchanged.
 INCLUDE_WEEBILL_ONLY: true
