@@ -40,6 +40,7 @@ from .keywords import LIKE_ESCAPE, like_pattern, parse_keyword_terms
 from .match_cache import MatchCache
 from .indicpiper_warnings import count_cautions, mapped_organisms
 from . import gold, gold_db, weebill_only
+from .flag_counts import query_flag_counts
 from . import statistics_figures as figures
 from .version import __version__, __gtdb_version__, __indicpiper_version__, __scrape_date__
 
@@ -472,6 +473,19 @@ def _indicpiper_caution_runs():
 statistics_cache = None
 
 
+flag_counts_cache = None
+
+
+@api.route('/flag_counts', methods=['GET'])
+def flag_counts():
+    """Runs per flag, for the About page. Like the statistics, they only change when the
+    database does, so they are counted once per process."""
+    global flag_counts_cache
+    if flag_counts_cache is None:
+        flag_counts_cache = query_flag_counts(db.session)
+    return jsonify(flag_counts_cache)
+
+
 @api.route('/sandpiper_statistics', methods=['GET'])
 def sandpiper_statistics():
     """Figures for the Statistics page. They only change when the database does,
@@ -506,7 +520,7 @@ def sandpiper_statistics():
         statistics_cache['known_species'] = known_species
         statistics_cache['year_breakdown'] = figures.query_year_breakdown(db.session)
         statistics_cache['map'] = {**figures.query_map_cells(db.session), **figures.query_map_hexes(db.session)}
-        statistics_cache['taxa_by_sample_type'] = figures.query_taxa_by_sample_type(db.session)
+        statistics_cache['taxa_by_sample_type'] = figures.query_taxa_by_sample_type_by_database(db.session)
     generate_cache()
     return jsonify({**statistics_cache, 'version': __version__, 'gtdb_version': __gtdb_version__,
                     'scrape_date': __scrape_date__,
@@ -1489,6 +1503,19 @@ def taxonomy_search_core(
         return True, condensed_profile_hits, filtered_total
 
 
+# Taxon suggestions, at most 30. Across both databases a name in GTDB and GlobDB (e.g. c__Bog-38) is
+# one suggestion, not two, so it neither shows twice in a dropdown nor uses up two of the 30.
+TAXON_HINTS_ANY_DATABASE_SQL = (
+    "select name from taxonomies "
+    "where lower(name) like :taxon escape '\\' "
+    "group by name order by min(taxonomy_type), name limit 30"
+)
+TAXON_HINTS_ONE_DATABASE_SQL = (
+    "select name from taxonomies where taxonomy_type = :taxonomy_type "
+    "and lower(name) like :taxon escape '\\' order by name limit 30"
+)
+
+
 @api.route('/taxonomy_search_hints/<string:taxon>', methods=('GET',))
 def taxonomy_search_hints(taxon):
     if len(taxon) < 3: return jsonify(['3 or more characters are required'])
@@ -1497,18 +1524,9 @@ def taxonomy_search_hints(taxon):
     # Underscores are wildcards, but we don't want that since there are names like p__Actinobacteria
     search = '%'+taxon.lower().replace('_','\\_')+'%'
     if taxonomy_type is None:
-        sql = (
-            "select name from taxonomies "
-            "where lower(name) like :taxon escape \'\\' "
-            "order by taxonomy_type, name limit 30"
-        )
-        results = db.session.execute(text(sql), {'taxon': search})
+        results = db.session.execute(text(TAXON_HINTS_ANY_DATABASE_SQL), {'taxon': search})
     else:
-        sql = (
-            "select name from taxonomies where taxonomy_type = :taxonomy_type "
-            "and lower(name) like :taxon escape \'\\' order by name limit 30"
-        )
-        results = db.session.execute(text(sql), {'taxon': search, 'taxonomy_type': taxonomy_type})
+        results = db.session.execute(text(TAXON_HINTS_ONE_DATABASE_SQL), {'taxon': search, 'taxonomy_type': taxonomy_type})
     taxonomies = []
     for r in results:
         taxonomies.append(r)
@@ -2450,8 +2468,18 @@ def _parse_search_condition(key, value):
         elif val_lower in ('no', 'false', '0'):
             return P.synthetic == False, 'synthetic: no', True, False
         return None, None, False, False
+    elif key == 'domain_only':
+        # Profile does not resolve below domain level in both GTDB and GlobDB (the run page's Domain-only pill).
+        # NULL where no profile was loaded, which matches neither yes nor no.
+        val_lower = value.strip().lower()
+        if val_lower in ('yes', 'true', '1'):
+            return P.domain_only_both == True, 'domain-only: yes', True, False
+        elif val_lower in ('no', 'false', '0'):
+            return P.domain_only_both == False, 'domain-only: no', True, False
+        return None, None, False, False
     elif key == 'weebill_only':
-        # Runs Weebill introduced: no SingleM marker-gene hits, so the profile is Weebill's k-mer matching alone.
+        # Runs Weebill introduced: no SingleM marker-gene results (none found, or absent from SingleM's OTU table),
+        # so the profile is Weebill's k-mer matching alone.
         # Held in the weebill_only_runs table; a database without it matches nothing.
         if not weebill_only.is_available(db.session.connection()):
             return None, None, False, False
