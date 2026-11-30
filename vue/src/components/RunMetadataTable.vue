@@ -74,6 +74,7 @@
 
 <script>
 import { verifyRecaptcha } from '@/api'
+import { closeOnScroll } from '@/utils/closeOnScroll'
 const DIFFERENCE_TIPS = {
   only_here: {
     title: 'Only in this sample',
@@ -115,6 +116,13 @@ export default {
       verifiedEmails: [],                     // tracks verified email keys
       activeRecaptcha: null,                  // tracks the currently displayed reCAPTCHA
     };
+  },
+  mounted () {
+    this.stopClosingOnScroll = closeOnScroll(this.hideDifferenceTip)
+  },
+  beforeUnmount () {
+    this.stopClosingOnScroll?.()
+    clearTimeout(this.difference_tip_timer)
   },
   methods: {
     // Same behaviour as the Run page's flag tooltips: opens on hover or focus
