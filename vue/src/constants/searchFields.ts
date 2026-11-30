@@ -50,19 +50,6 @@ export interface SearchFieldDef {
   excludeFromGroupFields?: boolean
 }
 
-export const SEARCH_GROUPS: Record<string, string> = {
-  keywords: 'Keywords',
-  location: 'Location',
-  sample: 'Sample',
-  quality: 'Quality / Size',
-  sequencing: 'Sequencing',
-  taxonomy: 'Taxonomy',
-  study: 'Study',
-  identifiers: 'Identifiers',
-  submitter: 'Submitter',
-  metadata: 'Metadata',
-}
-
 export const SEARCH_FIELDS: SearchFieldDef[] = [
   // --- Keywords ---
   // Comma-separated phrases; each must appear in the title, abstract, location,

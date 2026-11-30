@@ -247,6 +247,15 @@ html, body {
   overflow-x: clip;
 }
 
+// Help text, field errors and message boxes often repeat what was typed or stored (a search, a habitat
+// name, a sample id). A long run with no spaces would otherwise be clipped by the rule above, so let it
+// break; ordinary sentences wrap as before.
+.help,
+.message-body,
+.notification {
+  overflow-wrap: anywhere;
+}
+
 body {
   font-family: $family-sans-serif;
 }

@@ -1,4 +1,6 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { defineComponent, h } from 'vue'
+import { createRouter, createWebHistory, useRoute, type RouteLocationNormalized } from 'vue-router'
+import { stopPageLoading } from '@/store/pageLoading'
 import Home from '../views/Home.vue'
 
 // Every view except the landing page loads on first visit to its route, so the
@@ -50,7 +52,7 @@ const routes = [
     path: '/search/results',
     name: 'QueryResults',
     component: () => import('../views/SearchResult.vue'),
-    props: route => ({ query: route.query.q })
+    props: (route: RouteLocationNormalized) => ({ query: route.query.q })
   },
   {
     path: '/statistics',
@@ -61,6 +63,24 @@ const routes = [
     path: '/about',
     name: 'About',
     component: () => import('../views/About.vue')
+  },
+  {
+    // Any other address (a typo, an old link): the same yellow box as the other error pages, with
+    // Go to search and Report it on GitHub, instead of an empty page.
+    path: '/:pathMatch(.*)*',
+    name: 'NotFound',
+    component: () => import('../components/PageStatus.vue').then(({ default: PageStatus }) => defineComponent({
+      name: 'NotFound',
+      setup () {
+        const route = useRoute()
+        document.title = 'Page not found - Sandpiper'
+        stopPageLoading()
+        return () => h(PageStatus, {
+          errorTitle: 'Page not found',
+          error: `There is no page at ${route.path}. The link may be mistyped or out of date.`
+        })
+      }
+    }))
   }
 ]
 

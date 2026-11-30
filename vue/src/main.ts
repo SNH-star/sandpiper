@@ -1,7 +1,6 @@
 import { createApp, type Directive } from 'vue'
 import App from './App.vue'
 import router from './router'
-// import store from './store'
 import './assets/scss/app.scss'
 
 // Self-hosted so Buefy's default (mdi) icon pack has glyphs to render, and so
@@ -110,6 +109,5 @@ for (const component of [Autocomplete, Button, Field, Icon, Image, Input, Messag
   app.use(component)
 }
 app.use(router)
-// app.use(store)
 
 app.mount('#app')

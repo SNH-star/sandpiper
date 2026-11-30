@@ -38,25 +38,6 @@ export function formatGrid (corners: Corner[]): string {
   return corners.map(([lat, lon, type]) => (type ? `${lat}/${lon}/${type}` : `${lat}/${lon}`)).join(';')
 }
 
-/** The squares after clicking circle `key` ("lat:lon") while `view` is showing:
- *  picks a square for that view's sample type, or drops it if already picked.
- *  Squares picked under the other view are kept. */
-export function toggleCorner (corners: Corner[], key: string, view: MapView): Corner[] {
-  const [lat, lon] = key.split(':').map(Number)
-  const clicked: Corner = [lat, lon, ENVIRONMENT_FOR_VIEW[view]]
-  return corners.some(c => sameCorner(c, clicked))
-    ? corners.filter(c => !sameCorner(c, clicked))
-    : [...corners, clicked]
-}
-
-/** Keys ("lat:lon") of the squares to mark on `view`: those picked under its
- *  sample type, plus any untyped square (it searches both types). */
-export function chosenKeys (corners: Corner[], view: MapView): string[] {
-  return corners
-    .filter(([, , type]) => !type || type === ENVIRONMENT_FOR_VIEW[view])
-    .map(([lat, lon]) => `${lat}:${lon}`)
-}
-
 // --- Hexagons ---
 // A piece written "h<latitude>/<longitude>/<type>" picks one hexagon of the statistics map by its centre,
 // as the map gives it (three decimals). Squares and hexagons can share one `grid:` value.
