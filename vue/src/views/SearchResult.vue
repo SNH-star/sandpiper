@@ -241,14 +241,11 @@
 </template>
 
 <script>
-import {
-  fetchGlobalDataByTaxonomy, fetchRunsByTaxonomy, fetchTaxonomyAvailability, api_url,
-  fetchQueryGlobalData, fetchQueryRunData, queryCsvUrl
-} from '@/api'
+import { fetchGlobalDataByTaxonomy, fetchRunsByTaxonomy, fetchTaxonomyAvailability, api_url,
+  fetchQueryGlobalData, fetchQueryRunData, queryCsvUrl, describeError } from '@/api'
 import { GTDB_VERSION, GLOBDB_VERSION } from '@/versions'
 import { splitQueryParts, unquoteQueryValue } from '@/composables/useSearchAutocomplete'
 import { stopPageLoading, currentLoadingToken } from '@/store/pageLoading'
-import { describeError } from '@/utils/describeError'
 import PageStatus from '@/components/PageStatus.vue'
 import TaxonNotFound from '@/components/TaxonNotFound.vue'
 import NoRunsReport from '@/components/NoRunsReport.vue'
