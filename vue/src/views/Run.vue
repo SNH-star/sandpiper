@@ -256,14 +256,13 @@ import PageRail from '@/components/PageRail.vue'
 import Sunburst3 from '@/components/Sunburst3.vue'
 import RunMetadata from '@/components/RunMetadata.vue'
 import PageStatus from '@/components/PageStatus.vue'
-import { describeError } from '@/utils/describeError'
 import { closeOnScroll } from '@/utils/closeOnScroll'
 
-import { api_url, fetchRunMetadata, fetchRunCondensed, fetchRunGold } from '@/api'
+import { api_url, fetchRunMetadata, fetchRunCondensed, fetchRunGold, describeError } from '@/api'
 import { GTDB_VERSION, GLOBDB_VERSION } from '@/versions'
 import { stopPageLoading, currentLoadingToken } from '@/store/pageLoading'
 import RunFlagPill from '@/components/RunFlagPill.vue'
-import { QC_FLAG_DEFS, ENVIRONMENT_FLAGS } from '@/constants/runFlags'
+import { QC_FLAG_DEFS, ENVIRONMENT_FLAGS } from '@/components/RunFlagPill.vue'
 
 export default {
   name: 'Run',
