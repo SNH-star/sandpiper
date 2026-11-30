@@ -170,3 +170,23 @@ def test_taxa_by_sample_type_splits_each_level_into_host_ecological_and_both():
 def test_taxa_by_sample_type_leaves_out_domain_and_follows_the_taxonomy_order():
     rows = [('species', True, True, 1), ('domain', True, True, 1), ('family', True, False, 1)]
     assert taxa_by_sample_type_payload(rows)['levels'] == ['family', 'species']
+
+
+def test_taxa_by_sample_type_by_database_counts_each_taxonomy_type_separately():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+    from api.models import Taxonomy
+    from api.statistics_figures import query_taxa_by_sample_type_by_database
+
+    engine = create_engine('sqlite://')
+    Taxonomy.__table__.create(engine)
+    rows = [('gtdb', 'genus', 4, 0), ('gtdb', 'genus', 1, 1), ('globdb', 'genus', 0, 2),
+            ('globdb', 'genus', 0, 3), ('globdb', 'genus', None, None)]
+    with Session(engine) as session:
+        session.add_all(Taxonomy(taxonomy_level=level, name=f'n{i}', full_name=f'f{i}', taxonomy_type=kind,
+                                 host_sample_count=host, ecological_sample_count=eco)
+                        for i, (kind, level, host, eco) in enumerate(rows))
+        session.commit()
+        split = query_taxa_by_sample_type_by_database(session)
+    assert split['gtdb']['counts']['genus'] == {'host_only': 1, 'ecological_only': 0, 'both': 1}
+    assert split['globdb']['counts']['genus'] == {'host_only': 0, 'ecological_only': 2, 'both': 0}

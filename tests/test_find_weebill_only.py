@@ -1,4 +1,4 @@
-"""bin/find_weebill_only.py: runs Weebill introduced, i.e. in its table but with no SingleM marker-gene hits."""
+"""bin/find_weebill_only.py: runs Weebill introduced, i.e. in its table but absent from SingleM's OTU table (no marker genes found, or not merged)."""
 import gzip
 import os
 import sys
