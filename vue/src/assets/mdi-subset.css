@@ -282,6 +282,7 @@
 .mdi-angle-right::before { content: "\F0939"; }
 .mdi-application::before { content: "\F08C6"; }
 .mdi-arrow-up::before { content: "\F005D"; }
+.mdi-axis::before { content: "\F0D48"; }
 .mdi-blur::before { content: "\F00B5"; }
 .mdi-box::before { content: "\F00D4"; }
 .mdi-cancel::before { content: "\F073A"; }
@@ -308,6 +309,7 @@
 .mdi-eye::before { content: "\F0208"; }
 .mdi-eye-off::before { content: "\F0209"; }
 .mdi-file::before { content: "\F0214"; }
+.mdi-flag::before { content: "\F023B"; }
 .mdi-flag-variant::before { content: "\F0240"; }
 .mdi-flask-outline::before { content: "\F0096"; }
 .mdi-function::before { content: "\F0295"; }
@@ -349,6 +351,7 @@
 .mdi-percent::before { content: "\F03F0"; }
 .mdi-ph::before { content: "\F17C5"; }
 .mdi-pig::before { content: "\F0401"; }
+.mdi-pill::before { content: "\F0402"; }
 .mdi-pipe::before { content: "\F07E5"; }
 .mdi-plus::before { content: "\F0415"; }
 .mdi-radio::before { content: "\F0439"; }
@@ -363,6 +366,7 @@
 .mdi-share::before { content: "\F0496"; }
 .mdi-shuffle-variant::before { content: "\F049F"; }
 .mdi-signal::before { content: "\F04A2"; }
+.mdi-sitemap::before { content: "\F04AA"; }
 .mdi-slide::before { content: "\F15A5"; }
 .mdi-sort::before { content: "\F04BA"; }
 .mdi-square::before { content: "\F0764"; }
