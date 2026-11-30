@@ -67,7 +67,14 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
-  scrollBehavior: () => ({ top: 0 })
+  // Back and forward return to where the reader was; a link to a #section scrolls
+  // to it; any other navigation starts at the top. (A fixed `top: 0` ignored the
+  // first two, so the page's "#" heading links jumped to the top instead.)
+  scrollBehavior (to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.hash) return { el: to.hash }
+    return { top: 0 }
+  }
 })
 
 export default router

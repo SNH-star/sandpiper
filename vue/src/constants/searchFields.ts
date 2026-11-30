@@ -112,7 +112,14 @@ export const SEARCH_FIELDS: SearchFieldDef[] = [
       { value: 'yes', count: 72091 },
     ],
   },
-  { key: 'weebill_only', aliases: [], group: 'sample', example: 'yes or no (runs with no SingleM marker genes, profiled by Weebill alone)' },
+  {
+    key: 'domain_only', aliases: [], group: 'sample', example: 'yes or no (profile does not resolve below domain level in GTDB or GlobDB)',
+    values: [
+      { value: 'no', count: 917713 },
+      { value: 'yes', count: 8276 },
+    ],
+  },
+  { key: 'weebill_only', aliases: [], group: 'sample', example: 'yes or no (profiled by Weebill alone: no SingleM marker-gene results, found or recorded)' },
   {
     key: 'rna_or_non_dna', aliases: [], group: 'sample', example: 'yes or no',
     values: [
