@@ -41,7 +41,7 @@
       <b-field label="Search query" label-for="advanced-search-query" :type="universal_error_messages.length ? 'is-danger' : ''" :message="universal_error_messages">
         <div class="search-bar-row">
         <div class="search-autocomplete-wrap">
-          <b-input id="advanced-search-query" :compat-fallthrough="false" v-model="universal_query" placeholder="e.g. country: Australia, year: 2010-2015" icon="magnify" :loading="universal_loading" expanded
+          <b-input id="advanced-search-query" :compat-fallthrough="false" autocomplete="off" v-model="universal_query" placeholder="e.g. country: Australia, year: 2010-2015" icon="magnify" :loading="universal_loading" expanded
             @input="on_universal_input" @keydown="on_universal_keydown"></b-input>
           <div v-if="ghost_suffix" ref="universalGhost" class="search-ghost-overlay" aria-hidden="true">
             <span class="search-ghost-typed">{{ universal_query }}</span><span class="search-ghost-suffix">{{ ghost_suffix }}</span>
@@ -96,7 +96,8 @@
               <div class="keys-item"><code>synthetic</code><span class="keys-example">yes or no</span></div>
               <div class="keys-item"><code>non_metagenome_organism</code><span class="keys-example">yes or no</span></div>
               <div class="keys-item"><code>rna_or_non_dna</code><span class="keys-example">yes or no</span></div>
-              <div class="keys-item"><code>weebill_only</code><span class="keys-example">yes or no (profile made by Weebill alone, no SingleM marker genes)</span></div>
+              <div class="keys-item"><code>weebill_only</code><span class="keys-example">yes or no (profile made by Weebill alone: no SingleM marker-gene results, found or recorded)</span></div>
+              <div class="keys-item"><code>domain_only</code><span class="keys-example">yes or no (profile does not resolve below domain level)</span></div>
               <div class="keys-item">
                 <code class="keys-item-label">age <InfoTooltipButton controls="advanced-search-popover" label="Show age search help" :expanded="active_tooltip === 'age_info'" @open="showTooltip('age_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></code>
                 <span class="keys-example">e.g. 25 or 20-30</span>
@@ -130,7 +131,7 @@
                 <code class="keys-item-label">library_strategy <InfoTooltipButton controls="advanced-search-popover" label="Show library strategy search help" :expanded="active_tooltip === 'library_info'" @open="showTooltip('library_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></code>
                 <span class="keys-example">e.g. WGS</span>
               </div>
-              <p class="keys-group-title" style="margin-top: 1rem;">Taxonomy</p>
+              <p class="keys-group-title keys-group-title-spaced" >Taxonomy</p>
               <div class="keys-item">
                 <code class="keys-item-label">organism <InfoTooltipButton controls="advanced-search-popover" label="Show organism search help" :expanded="active_tooltip === 'organism_info'" @open="showTooltip('organism_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></code>
                 <span class="keys-example">e.g. marine metagenome</span>
@@ -146,14 +147,14 @@
               <div class="keys-item"><code>study</code><span class="keys-example">e.g. Tara Oceans</span></div>
               <div class="keys-item"><code>abstract</code><span class="keys-example">e.g. coral reef</span></div>
               <div class="keys-item"><code>bioproject</code><span class="keys-example">e.g. PRJNA12345</span></div>
-              <p class="keys-group-title" style="margin-top: 1rem;">Identifiers</p>
+              <p class="keys-group-title keys-group-title-spaced" >Identifiers</p>
               <div class="keys-item"><code>sra_study</code><span class="keys-example">e.g. SRP012345</span></div>
               <div class="keys-item"><code>experiment</code><span class="keys-example">e.g. SRX012345</span></div>
               <div class="keys-item"><code>sample_acc</code><span class="keys-example">e.g. SRS012345</span></div>
               <div class="keys-item"><code>biosample</code><span class="keys-example">e.g. SAMN12345</span></div>
-              <p class="keys-group-title" style="margin-top: 1rem;">Submitter</p>
+              <p class="keys-group-title keys-group-title-spaced" >Submitter</p>
               <div class="keys-item"><code>organisation</code><span class="keys-example">e.g. MIT or Woods Hole</span></div>
-              <p class="keys-group-title" style="margin-top: 1rem;">Metadata</p>
+              <p class="keys-group-title keys-group-title-spaced" >Metadata</p>
               <div class="keys-item">
                 <code class="keys-item-label">metadata <InfoTooltipButton controls="advanced-search-popover" label="Show BioSample metadata search help" :expanded="active_tooltip === 'metadata_info'" @open="showTooltip('metadata_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></code>
                 <span class="keys-example">e.g. sex=male or body_site=arm</span>
@@ -238,11 +239,16 @@
                   <PresenceField class="adv-field" label="Location" v-model="adv.location" v-model:present="adv_present.location" placeholder="e.g. Pacific Ocean" search-field="location" />
                   <PresenceField class="adv-field" label="Latitude" v-model="adv.latitude" v-model:present="adv_present.latitude" placeholder="e.g. -33.8 or -40-30" :error-message="adv_errors.latitude" @input="on_adv_field_input('latitude')" />
                   <PresenceField class="adv-field" label="Longitude" v-model="adv.longitude" v-model:present="adv_present.longitude" placeholder="e.g. 151.2 or 140-160" :error-message="adv_errors.longitude" @input="on_adv_field_input('longitude')" />
-                  <SearchGridField :model-value="adv.grid" @change="on_grid_change">
-                    <template #label-suffix>
-                      <InfoTooltipButton controls="advanced-search-popover" label="Show graph search help" :expanded="active_tooltip === 'grid_info'" @open="showTooltip('grid_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" />
-                    </template>
-                  </SearchGridField>
+                  <!-- The map mounts only once the group has finished opening: its fetch and
+                       thousands of SVG paths otherwise block the main thread mid-animation
+                       and the rest of the dropdown stutters. -->
+                  <KeepAlive>
+                    <SearchGridField v-if="advanced_open && adv_groups.location && adv_group_settled.location" :model-value="adv.grid" @change="on_grid_change">
+                      <template #label-suffix>
+                        <InfoTooltipButton controls="advanced-search-popover" label="Show graph search help" :expanded="active_tooltip === 'grid_info'" @open="showTooltip('grid_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" />
+                      </template>
+                    </SearchGridField>
+                  </KeepAlive>
                 </b-field>
               </div>
             </div>
@@ -270,51 +276,53 @@
                   </PresenceField>
                   <div class="field is-floating-label adv-field">
                     <span class="label">Environment</span>
-                    <div class="buttons has-addons" role="group" aria-label="Environment">
+                    <div v-segmented-thumb class="buttons has-addons segmented is-compact is-coloured" role="group" aria-label="Environment">
                       <b-button size="is-small" :type="adv.environment === 'host' ? 'is-primary' : ''" :aria-pressed="adv.environment === 'host'" @click="toggle_env('host')">Host</b-button>
                       <b-button size="is-small" :type="adv.environment === 'ecological' ? 'is-primary' : ''" :aria-pressed="adv.environment === 'ecological'" @click="toggle_env('ecological')">Ecological</b-button>
                       <b-button size="is-small" :type="adv_present.environment ? 'is-primary' : ''" :aria-pressed="adv_present.environment" title="Match any run with an environment classification" @click="toggle_environment_present">Any</b-button>
                     </div>
                   </div>
                   <div class="field is-floating-label low-complexity-field adv-field">
-                    <span class="label">Synthetic <b-icon v-if="universal_loading" icon="loading" custom-class="mdi-spin" size="is-small" /><InfoTooltipButton v-else controls="advanced-search-popover" label="Show synthetic search help" :expanded="active_tooltip === 'synthetic_info'" @open="showTooltip('synthetic_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></span>
-                    <div class="buttons has-addons" role="group" aria-label="Synthetic">
-                      <b-button size="is-small" style="width: 82px;" :type="adv.synthetic === 'yes' ? 'is-primary' : ''" :aria-pressed="adv.synthetic === 'yes'" @click="toggle_synthetic('yes')">Yes</b-button>
-                      <b-button size="is-small" style="width: 82px;" :type="adv.synthetic === 'no' ? 'is-primary' : ''" :aria-pressed="adv.synthetic === 'no'" @click="toggle_synthetic('no')">No</b-button>
-                      <b-button size="is-small" :type="adv_present.synthetic ? 'is-primary' : ''" :aria-pressed="adv_present.synthetic" title="Match any run with a synthetic classification" @click="toggle_synthetic_present">Any</b-button>
+                    <span class="label">Synthetic <InfoTooltipButton controls="advanced-search-popover" label="Show synthetic search help" :expanded="active_tooltip === 'synthetic_info'" @open="showTooltip('synthetic_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></span>
+                    <div v-segmented-thumb class="buttons has-addons segmented is-compact is-coloured" role="group" aria-label="Synthetic">
+                      <b-button class="yes-no-button" size="is-small" :type="adv.synthetic === 'yes' ? 'is-primary' : ''" :aria-pressed="adv.synthetic === 'yes'" @click="toggle_synthetic('yes')">Yes</b-button>
+                      <b-button class="yes-no-button" size="is-small" :type="adv.synthetic === 'no' ? 'is-primary' : ''" :aria-pressed="adv.synthetic === 'no'" @click="toggle_synthetic('no')">No</b-button>
                     </div>
                   </div>
                   <div class="field is-floating-label low-complexity-field adv-field">
-                    <span class="label">Non-metagenome organism <b-icon v-if="universal_loading" icon="loading" custom-class="mdi-spin" size="is-small" /><InfoTooltipButton v-else controls="advanced-search-popover" label="Show non-metagenome organism search help" :expanded="active_tooltip === 'non_metagenome_organism_info'" @open="showTooltip('non_metagenome_organism_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></span>
-                    <div class="buttons has-addons" role="group" aria-label="Non-metagenome organism">
-                      <b-button size="is-small" style="width: 82px;" :type="adv.non_metagenome_organism === 'yes' ? 'is-primary' : ''" :aria-pressed="adv.non_metagenome_organism === 'yes'" @click="toggle_non_metagenome_organism('yes')">Yes</b-button>
-                      <b-button size="is-small" style="width: 82px;" :type="adv.non_metagenome_organism === 'no' ? 'is-primary' : ''" :aria-pressed="adv.non_metagenome_organism === 'no'" @click="toggle_non_metagenome_organism('no')">No</b-button>
-                      <b-button size="is-small" :type="adv_present.non_metagenome_organism ? 'is-primary' : ''" :aria-pressed="adv_present.non_metagenome_organism" title="Match any run with a non-metagenome-organism classification" @click="toggle_non_metagenome_organism_present">Any</b-button>
+                    <span class="label">Non-metagenome organism <InfoTooltipButton controls="advanced-search-popover" label="Show non-metagenome organism search help" :expanded="active_tooltip === 'non_metagenome_organism_info'" @open="showTooltip('non_metagenome_organism_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></span>
+                    <div v-segmented-thumb class="buttons has-addons segmented is-compact is-coloured" role="group" aria-label="Non-metagenome organism">
+                      <b-button class="yes-no-button" size="is-small" :type="adv.non_metagenome_organism === 'yes' ? 'is-primary' : ''" :aria-pressed="adv.non_metagenome_organism === 'yes'" @click="toggle_non_metagenome_organism('yes')">Yes</b-button>
+                      <b-button class="yes-no-button" size="is-small" :type="adv.non_metagenome_organism === 'no' ? 'is-primary' : ''" :aria-pressed="adv.non_metagenome_organism === 'no'" @click="toggle_non_metagenome_organism('no')">No</b-button>
                     </div>
                   </div>
                   <div class="field is-floating-label low-complexity-field adv-field">
-                    <span class="label">RNA/non-DNA <b-icon v-if="universal_loading" icon="loading" custom-class="mdi-spin" size="is-small" /><InfoTooltipButton v-else controls="advanced-search-popover" label="Show RNA/non-DNA search help" :expanded="active_tooltip === 'rna_or_non_dna_info'" @open="showTooltip('rna_or_non_dna_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></span>
-                    <div class="buttons has-addons" role="group" aria-label="RNA/non-DNA">
-                      <b-button size="is-small" style="width: 82px;" :type="adv.rna_or_non_dna === 'yes' ? 'is-primary' : ''" :aria-pressed="adv.rna_or_non_dna === 'yes'" @click="toggle_rna_or_non_dna('yes')">Yes</b-button>
-                      <b-button size="is-small" style="width: 82px;" :type="adv.rna_or_non_dna === 'no' ? 'is-primary' : ''" :aria-pressed="adv.rna_or_non_dna === 'no'" @click="toggle_rna_or_non_dna('no')">No</b-button>
-                      <b-button size="is-small" :type="adv_present.rna_or_non_dna ? 'is-primary' : ''" :aria-pressed="adv_present.rna_or_non_dna" title="Match any run with an RNA/non-DNA classification" @click="toggle_rna_or_non_dna_present">Any</b-button>
+                    <span class="label">RNA/non-DNA <InfoTooltipButton controls="advanced-search-popover" label="Show RNA/non-DNA search help" :expanded="active_tooltip === 'rna_or_non_dna_info'" @open="showTooltip('rna_or_non_dna_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></span>
+                    <div v-segmented-thumb class="buttons has-addons segmented is-compact is-coloured" role="group" aria-label="RNA/non-DNA">
+                      <b-button class="yes-no-button" size="is-small" :type="adv.rna_or_non_dna === 'yes' ? 'is-primary' : ''" :aria-pressed="adv.rna_or_non_dna === 'yes'" @click="toggle_rna_or_non_dna('yes')">Yes</b-button>
+                      <b-button class="yes-no-button" size="is-small" :type="adv.rna_or_non_dna === 'no' ? 'is-primary' : ''" :aria-pressed="adv.rna_or_non_dna === 'no'" @click="toggle_rna_or_non_dna('no')">No</b-button>
                     </div>
                   </div>
                   <div class="field is-floating-label low-complexity-field adv-field">
-                    <span class="label">Weebill only <b-icon v-if="universal_loading" icon="loading" custom-class="mdi-spin" size="is-small" /><InfoTooltipButton v-else controls="advanced-search-popover" label="Show Weebill only search help" :expanded="active_tooltip === 'weebill_only_info'" @open="showTooltip('weebill_only_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></span>
-                    <div class="buttons has-addons" role="group" aria-label="Weebill only">
-                      <b-button size="is-small" style="width: 82px;" :type="adv.weebill_only === 'yes' ? 'is-primary' : ''" :aria-pressed="adv.weebill_only === 'yes'" @click="toggle_weebill_only('yes')">Yes</b-button>
-                      <b-button size="is-small" style="width: 82px;" :type="adv.weebill_only === 'no' ? 'is-primary' : ''" :aria-pressed="adv.weebill_only === 'no'" @click="toggle_weebill_only('no')">No</b-button>
-                      <b-button size="is-small" :type="adv_present.weebill_only ? 'is-primary' : ''" :aria-pressed="adv_present.weebill_only" title="Match any run with a Weebill only classification" @click="toggle_weebill_only_present">Any</b-button>
+                    <span class="label">Weebill only <InfoTooltipButton controls="advanced-search-popover" label="Show Weebill only search help" :expanded="active_tooltip === 'weebill_only_info'" @open="showTooltip('weebill_only_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></span>
+                    <div v-segmented-thumb class="buttons has-addons segmented is-compact is-coloured" role="group" aria-label="Weebill only">
+                      <b-button class="yes-no-button" size="is-small" :type="adv.weebill_only === 'yes' ? 'is-primary' : ''" :aria-pressed="adv.weebill_only === 'yes'" @click="toggle_weebill_only('yes')">Yes</b-button>
+                      <b-button class="yes-no-button" size="is-small" :type="adv.weebill_only === 'no' ? 'is-primary' : ''" :aria-pressed="adv.weebill_only === 'no'" @click="toggle_weebill_only('no')">No</b-button>
+                    </div>
+                  </div>
+                  <div class="field is-floating-label low-complexity-field adv-field">
+                    <span class="label">Domain-only <InfoTooltipButton controls="advanced-search-popover" label="Show Domain-only search help" :expanded="active_tooltip === 'domain_only_info'" @open="showTooltip('domain_only_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></span>
+                    <div v-segmented-thumb class="buttons has-addons segmented is-compact is-coloured" role="group" aria-label="Domain-only">
+                      <b-button class="yes-no-button" size="is-small" :type="adv.domain_only === 'yes' ? 'is-primary' : ''" :aria-pressed="adv.domain_only === 'yes'" @click="toggle_domain_only('yes')">Yes</b-button>
+                      <b-button class="yes-no-button" size="is-small" :type="adv.domain_only === 'no' ? 'is-primary' : ''" :aria-pressed="adv.domain_only === 'no'" @click="toggle_domain_only('no')">No</b-button>
                     </div>
                   </div>
                   <b-field grouped class="low-complexity-habitat-group">
                     <div class="field is-floating-label low-complexity-field adv-field">
-                      <span class="label">Low complexity <b-icon v-if="universal_loading" icon="loading" custom-class="mdi-spin" size="is-small" /><InfoTooltipButton v-else controls="advanced-search-popover" label="Show low complexity search help" :expanded="active_tooltip === 'low_complexity_info'" @open="showTooltip('low_complexity_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></span>
-                      <div class="buttons has-addons" role="group" aria-label="Low complexity">
-                        <b-button size="is-small" style="width: 82px;" :type="adv.low_complexity === 'yes' ? 'is-primary' : ''" :aria-pressed="adv.low_complexity === 'yes'" @click="toggle_low_complexity('yes')">Yes</b-button>
-                        <b-button size="is-small" style="width: 82px;" :type="adv.low_complexity === 'no' ? 'is-primary' : ''" :aria-pressed="adv.low_complexity === 'no'" @click="toggle_low_complexity('no')">No</b-button>
-                        <b-button size="is-small" :type="adv_present.low_complexity ? 'is-primary' : ''" :aria-pressed="adv_present.low_complexity" title="Match any run with a low-complexity classification" @click="toggle_low_complexity_present">Any</b-button>
+                      <span class="label">Low complexity <InfoTooltipButton controls="advanced-search-popover" label="Show low complexity search help" :expanded="active_tooltip === 'low_complexity_info'" @open="showTooltip('low_complexity_info', $event)" @close-delayed="hideTooltipDelayed" @close="hideTooltip" /></span>
+                      <div v-segmented-thumb class="buttons has-addons segmented is-compact is-coloured" role="group" aria-label="Low complexity">
+                        <b-button class="yes-no-button" size="is-small" :type="adv.low_complexity === 'yes' ? 'is-primary' : ''" :aria-pressed="adv.low_complexity === 'yes'" @click="toggle_low_complexity('yes')">Yes</b-button>
+                        <b-button class="yes-no-button" size="is-small" :type="adv.low_complexity === 'no' ? 'is-primary' : ''" :aria-pressed="adv.low_complexity === 'no'" @click="toggle_low_complexity('no')">No</b-button>
                       </div>
                     </div>
                     <PresenceField class="adv-field" label="IndicPiper habitat" v-model="adv.indicpiper" v-model:present="adv_present.indicpiper" placeholder="e.g. soil or soil>=0.1" search-field="indicpiper" :error-message="adv_errors.indicpiper" @input="on_adv_field_input('indicpiper')">
@@ -384,7 +392,7 @@
             <div v-if="active_tooltip" id="advanced-search-popover" class="info-tooltip-box" :class="{ 'is-scroll-list': active_tooltip === 'metalog_info' || active_tooltip === 'gold_info' }" :style="{ left: tooltip_x + 'px', top: tooltip_y + 'px' }" role="dialog" aria-label="Search field help" @mouseenter="keepTooltipOpen" @mouseleave="hideTooltipDelayed" @focusin="keepTooltipOpen" @focusout="hideTooltipDelayed" @keydown.esc="hideTooltip">
               <template v-if="active_tooltip === 'organism_info'">
                 <p class="info-tooltip-title">Organism</p>
-                <p style="color: var(--white-85); font-size: 0.78rem;">
+                <p class="tip-text" >
                   Searches the NCBI taxon assigned to the run. Covers both single-organism identifications
                   (e.g. <em>Homo sapiens</em>, <em>Vibrio cholerae</em>) and NCBI's metagenome pseudo-taxa
                   (e.g. <em>soil metagenome</em>, <em>human gut metagenome</em>) — use this field for
@@ -393,13 +401,13 @@
               </template>
               <template v-if="active_tooltip === 'taxonomy_info'">
                 <p class="info-tooltip-title">Taxonomy — detected presence only</p>
-                <p style="margin-bottom: 0.5rem; color: var(--white-85); font-size: 0.78rem;">
-                  Filters runs where a taxon was <strong style="color:var(--color-white)">detected</strong> by SingleM — not that the sample is primarily composed of it.
+                <p class="tip-lead" >
+                  Filters runs where a taxon was <strong class="tip-strong" >detected</strong> by SingleM — not that the sample is primarily composed of it.
                 </p>
-                <p style="color: var(--white-65); font-size: 0.78rem; margin-bottom: 0.4rem;">
-                  SingleM analyses reads aligning to conserved single-copy marker genes, so a run labelled "marine metagenome" can still match <code style="background:var(--white-15); padding: 0.1rem 0.3rem; border-radius:3px;">taxonomy: s__Prochlorococcus</code> if that organism was present in the community.
+                <p class="tip-text-dim" >
+                  SingleM analyses reads aligning to conserved single-copy marker genes, so a run labelled "marine metagenome" can still match <code class="tip-code" >taxonomy: s__Prochlorococcus</code> if that organism was present in the community.
                 </p>
-                <p style="color: var(--white-45); font-size: 0.72rem;">Use GTDB taxonomy strings, e.g. d__, p__, c__, o__, f__, g__, s__</p>
+                <p class="tip-note" >Use GTDB taxonomy strings, e.g. d__, p__, c__, o__, f__, g__, s__</p>
               </template>
               <template v-if="active_tooltip === 'platform_info'">
                 <p class="info-tooltip-title">Platform — all values <span class="tooltip-hint">(click to use)</span></p>
@@ -482,11 +490,11 @@
               </template>
               <template v-if="active_tooltip === 'habitat_info'">
                 <p class="info-tooltip-title">IndicPiper habitat — all values <span class="tooltip-hint">(click to use)</span></p>
-                <p style="margin-bottom: 0.5rem; color: var(--white-80); font-size: 0.78rem;">
+                <p class="tip-lead-dim" >
                   Matches runs whose genus composition includes indicator genera for this habitat
-                  (<a href="https://github.com/cliffbueno/IndicPiper" target="_blank" rel="noopener" style="color:#8ecbff;">IndicPiper</a>
+                  (<a class="tip-link" href="https://github.com/cliffbueno/IndicPiper" target="_blank" rel="noopener" >IndicPiper</a>
                   analysis). See the Run page's "IndicPiper habitat indicators" section for per-run scores.
-                  Add <code style="background:var(--white-15); padding: 0.1rem 0.3rem; border-radius:3px;">&gt;=</code>, <code style="background:var(--white-15); padding: 0.1rem 0.3rem; border-radius:3px;">&gt;</code>, <code style="background:var(--white-15); padding: 0.1rem 0.3rem; border-radius:3px;">&lt;=</code> or <code style="background:var(--white-15); padding: 0.1rem 0.3rem; border-radius:3px;">&lt;</code> plus a number to threshold on that habitat's score, e.g. <code style="background:var(--white-15); padding: 0.1rem 0.3rem; border-radius:3px;">soil&gt;=0.1</code>. Leave the name off and just give a comparison, e.g. <code style="background:var(--white-15); padding: 0.1rem 0.3rem; border-radius:3px;">&gt;0.5</code>, to match runs whose strongest habitat match (whichever habitat that is) exceeds it.
+                  Add <code class="tip-code" >&gt;=</code>, <code class="tip-code" >&gt;</code>, <code class="tip-code" >&lt;=</code> or <code class="tip-code" >&lt;</code> plus a number to threshold on that habitat's score, e.g. <code class="tip-code" >soil&gt;=0.1</code>. Leave the name off and just give a comparison, e.g. <code class="tip-code" >&gt;0.5</code>, to match runs whose strongest habitat match (whichever habitat that is) exceeds it.
                 </p>
                 <div class="info-tooltip-grid">
                   <button type="button" class="tt-clickable" @click="selectTooltipValue('human oral')">human oral</button>
@@ -506,90 +514,100 @@
               </template>
               <template v-if="active_tooltip === 'grid_info'">
                 <p class="info-tooltip-title">Graph — pick places on a map</p>
-                <p style="margin-bottom: 0.5rem; color: var(--white-85); font-size: 0.78rem;">
+                <p class="tip-lead" >
                   An interactive world map of the runs that have coordinates, the same map as on the Statistics page. It is divided into
                   hexagons 2° across, each shaded by how many runs were collected inside it: the darker the hexagon, the more runs. Hover a hexagon to see its count.
                 </p>
-                <p style="margin-bottom: 0.5rem; color: var(--white-85); font-size: 0.78rem;">
-                  The switch above the map chooses which runs are drawn: <strong style="color: var(--color-sample-host);">host-associated</strong> (purple, e.g. gut or skin samples)
-                  or <strong style="color: var(--color-sample-ecological);">ecological</strong> (green, e.g. soil or ocean). Both types share one colour scale, so the two views can be compared.
+                <p class="tip-lead" >
+                  The switch above the map chooses which runs are drawn: <strong class="tip-strong-host" >host-associated</strong> (purple, e.g. gut or skin samples)
+                  or <strong class="tip-strong-eco" >ecological</strong> (green, e.g. soil or ocean). Both types share one colour scale, so the two views can be compared.
                 </p>
-                <p style="color: var(--white-55); font-size: 0.75rem;">
+                <p class="tip-foot" >
                   Click a hexagon to pick it under the sample type shown; you can pick as many as you like, mixing host-associated and
                   ecological hexagons, and click again to drop one. The search uses only the picked hexagons and leaves Latitude and
-                  Longitude alone. Clear all drops every hexagon. To zoom, hold Ctrl (⌘ on a Mac) and scroll, or pinch.
+                  Longitude alone. Clear all drops every hexagon. To zoom, scroll over the map or pinch.
                 </p>
               </template>
               <template v-if="active_tooltip === 'age_info'">
                 <p class="info-tooltip-title">Age</p>
-                <p style="margin-bottom: 0.5rem; color: var(--white-85); font-size: 0.78rem;">
-                  Searches <code style="background:var(--white-15); padding: 0.1rem 0.3rem; border-radius:3px;">age</code> and <code style="background:var(--white-15); padding: 0.1rem 0.3rem; border-radius:3px;">host_age</code> BioSample attributes by their numeric value.
+                <p class="tip-lead" >
+                  Searches <code class="tip-code" >age</code> and <code class="tip-code" >host_age</code> BioSample attributes by their numeric value.
                 </p>
-                <p style="color: var(--white-55); font-size: 0.75rem;">
+                <p class="tip-foot" >
                   Age is reported at face value — the relevant scale depends on the organism and study. Could be years for a human cohort, weeks for neonates, or centuries for a tree.
                 </p>
               </template>
               <template v-if="active_tooltip === 'low_complexity_info'">
                 <p class="info-tooltip-title">Low complexity</p>
-                <p style="margin-bottom: 0.4rem; color: var(--white-85); font-size: 0.78rem;">
+                <p class="tip-lead-tight" >
                   Flags samples where ≥95% of the community is assigned to a single taxonomic order — usually a sign of a heavily dominated or degraded community rather than a typical diverse metagenome.
                 </p>
-                <p style="color: var(--white-55); font-size: 0.75rem;">
+                <p class="tip-foot" >
                   Yes = sample primarily dominated by 1 order (&gt;95%)<br />
                   No = community spread across multiple orders
                 </p>
               </template>
               <template v-if="active_tooltip === 'synthetic_info'">
                 <p class="info-tooltip-title">Synthetic</p>
-                <p style="margin-bottom: 0.4rem; color: var(--white-85); font-size: 0.78rem;">
+                <p class="tip-lead-tight" >
                   Flags samples whose reads appear synthetic — e.g. simulated data or a mock community — rather than a real environmental sample.
                 </p>
-                <p style="color: var(--white-55); font-size: 0.75rem;">
+                <p class="tip-foot" >
                   Yes = simulated reads or a mock/synthetic community standard<br />
                   No = a real environmental or host-associated sample
                 </p>
               </template>
               <template v-if="active_tooltip === 'non_metagenome_organism_info'">
                 <p class="info-tooltip-title">Non-metagenome organism</p>
-                <p style="margin-bottom: 0.4rem; color: var(--white-85); font-size: 0.78rem;">
+                <p class="tip-lead-tight" >
                   Flags samples whose recorded organism names a specific species rather than a metagenome or community. Judged from the recorded name only, not from the reads.
                 </p>
-                <p style="color: var(--white-55); font-size: 0.75rem;">
+                <p class="tip-foot" >
                   Yes = organism named as a specific species (an isolate, a single genome, or a community deposited under its host’s name)<br />
                   No = a metagenome or community name, a vague name such as “bacterium”, or no name recorded
                 </p>
               </template>
               <template v-if="active_tooltip === 'rna_or_non_dna_info'">
                 <p class="info-tooltip-title">RNA/non-DNA</p>
-                <p style="margin-bottom: 0.4rem; color: var(--white-85); font-size: 0.78rem;">
+                <p class="tip-lead-tight" >
                   Flags samples whose reads appear to be RNA (e.g. metatranscriptomic) or otherwise non-DNA sequencing, rather than standard DNA sequencing.
                 </p>
-                <p style="color: var(--white-55); font-size: 0.75rem;">
+                <p class="tip-foot" >
                   Yes = RNA (e.g. metatranscriptomic) or other non-DNA sequencing<br />
                   No = standard DNA sequencing
                 </p>
               </template>
               <template v-if="active_tooltip === 'weebill_only_info'">
                 <p class="info-tooltip-title">Weebill only</p>
-                <p style="margin-bottom: 0.4rem; color: var(--white-85); font-size: 0.78rem;">
-                  Flags runs where SingleM found no marker genes, so the whole GTDB profile comes from Weebill's k-mer matching. These runs are in Sandpiper only because of Weebill. GlobDB profiles use SingleM alone, so they have no GlobDB profile.
+                <p class="tip-lead-tight" >
+                  Flags runs with no SingleM marker-gene results (none were found, or they are not in Sandpiper's SingleM data), so the whole GTDB profile comes from Weebill's k-mer matching. These runs are in Sandpiper only because of Weebill. GlobDB profiles use SingleM alone, so they have no GlobDB profile.
                 </p>
-                <p style="color: var(--white-55); font-size: 0.75rem;">
-                  Yes = profile made by Weebill alone (no SingleM marker genes)<br />
-                  No = SingleM found marker genes
+                <p class="tip-foot" >
+                  Yes = profile made by Weebill alone (no SingleM marker-gene results: none found, or not in the data)<br />
+                  No = SingleM marker-gene results are present
+                </p>
+              </template>
+              <template v-if="active_tooltip === 'domain_only_info'">
+                <p class="info-tooltip-title">Domain-only</p>
+                <p class="tip-lead-tight" >
+                  Flags runs whose community profile does not resolve below domain level in either GTDB or GlobDB, so almost nothing in them could be classified more finely.
+                </p>
+                <p class="tip-foot" >
+                  Yes = unresolved below domain level in both databases<br />
+                  No = resolves further in at least one database
                 </p>
               </template>
               <template v-if="active_tooltip === 'metadata_info'">
                 <p class="info-tooltip-title">Metadata <span class="tooltip-hint">(click to use)</span></p>
-                <p style="margin-bottom: 0.5rem; color: var(--white-80); font-size: 0.78rem;">
+                <p class="tip-lead-dim" >
                   Searches all free-form BioSample attributes submitted to NCBI — any extra metadata not covered by the structured fields above.
                 </p>
-                <p style="margin-bottom: 0.4rem; color: var(--white-50); font-size: 0.72rem;">Two formats</p>
-                <div class="info-tooltip-grid" style="margin-bottom: 0.5rem;">
+                <p class="tip-label" >Two formats</p>
+                <div class="info-tooltip-grid tip-gap" >
                   <button type="button" class="tt-clickable" @click="selectTooltipValue('metadata: Sus scrofa')">metadata: Sus scrofa — matches any attribute containing this value</button>
                   <button type="button" class="tt-clickable" @click="selectTooltipValue('metadata: host=Sus scrofa')">metadata: host=Sus scrofa — matches only the "host" attribute</button>
                 </div>
-                <p style="margin-bottom: 0.4rem; color: var(--white-50); font-size: 0.72rem;">Example attributes</p>
+                <p class="tip-label" >Example attributes</p>
                 <div class="info-tooltip-grid">
                   <button type="button" class="tt-clickable" @click="selectTooltipValue('host')">host</button>
                   <button type="button" class="tt-clickable" @click="selectTooltipValue('tissue')">tissue</button>
@@ -607,7 +625,7 @@
               </template>
               <template v-if="active_tooltip === 'gold_info'">
                 <p class="info-tooltip-title">GOLD (JGI) <span class="tooltip-hint">(click to use)</span></p>
-                <p style="margin-bottom: 0.5rem; color: var(--white-80); font-size: 0.78rem;">
+                <p class="tip-lead-dim" >
                   Finds runs that have details from the Joint Genome Institute's Genomes OnLine Database (GOLD).
                   Only samples submitted through JGI carry a GOLD project ID (Gp followed by digits), so this
                   is a small share of runs. Their Run pages show GOLD's habitat classification, collection
@@ -615,38 +633,38 @@
                   information. Like Metalog, this sits beside the raw BioSample "Metadata" above, not in it.
                   Every field GOLD records can be searched.
                 </p>
-                <p style="margin-bottom: 0.4rem; color: var(--white-50); font-size: 0.72rem;">Four formats</p>
-                <div class="info-tooltip-grid" style="margin-bottom: 0.5rem;">
+                <p class="tip-label" >Four formats</p>
+                <div class="info-tooltip-grid tip-gap" >
                   <span>gold: (empty, or tick Any) — every run with GOLD data</span>
                   <button type="button" class="tt-clickable" @click="selectTooltipValue('Gp0119859')">gold: Gp0119859 — one GOLD project; the start of an ID also works</button>
                   <span>gold: eye — matches any field containing this value, so it also finds IDs, lists and publication details</span>
                   <span>gold: habitat=marine — matches only the "habitat" field</span>
                 </div>
-                <p style="margin-bottom: 0.4rem; color: var(--white-50); font-size: 0.72rem;">All fields<template v-if="gold_fields.length"> ({{ gold_fields.length }})</template> — click a field to select; capitals, spaces and underscores do not matter</p>
-                <p v-if="gold_fields_failed" style="margin-bottom: 0; color: var(--white-70); font-size: 0.72rem;">The list of fields could not be loaded. Type the field name followed by =, e.g. gold: habitat=marine.</p>
+                <p class="tip-label" >All fields<template v-if="gold_fields.length"> ({{ gold_fields.length }})</template> — click a field to select; capitals, spaces and underscores do not matter</p>
+                <p class="tip-error" v-if="gold_fields_failed" >The list of fields could not be loaded. Type the field name followed by =, e.g. gold: habitat=marine.</p>
                 <div v-else class="info-tooltip-grid metalog-fields-scroll">
                   <button v-for="field in gold_fields" :key="field" type="button" class="tt-clickable" @click="selectTooltipValue(field)">{{ field }}</button>
                 </div>
-                <p style="margin: 0.5rem 0 0; color: var(--white-60); font-size: 0.72rem;">
+                <p class="tip-after" >
                   A field is looked up in GOLD's project, biosample, study and analysis project records, and a study's
                   fields find all of its projects.
                 </p>
               </template>
               <template v-if="active_tooltip === 'metalog_info'">
                 <p class="info-tooltip-title">Metalog metadata — click a field to select</p>
-                <p style="margin-bottom: 0.5rem; color: var(--white-80); font-size: 0.78rem;">
+                <p class="tip-lead-dim" >
                   Searches Metalog's curated/harmonised fields for this run (host, sex, age, diet,
                   environment, chemistry measurements, and more) -- distinct from "Metadata" above,
                   which searches the raw BioSample attributes as originally submitted to NCBI. Not
                   every run has a Metalog match; only a handful of these fields are populated for
                   any given sample.
                 </p>
-                <p style="margin-bottom: 0.4rem; color: var(--white-50); font-size: 0.72rem;">Two formats</p>
-                <div class="info-tooltip-grid" style="margin-bottom: 0.5rem;">
+                <p class="tip-label" >Two formats</p>
+                <div class="info-tooltip-grid tip-gap" >
                   <span>metalog: diabetes — matches any field containing this value</span>
                   <span>metalog: host=Sus scrofa — matches only the "host" field</span>
                 </div>
-                <p style="margin-bottom: 0.4rem; color: var(--white-50); font-size: 0.72rem;">All fields (200)</p>
+                <p class="tip-label" >All fields (200)</p>
                 <div class="info-tooltip-grid metalog-fields-scroll">
                   <button type="button" class="tt-clickable" @click="selectTooltipValue('acetate_um')">acetate_um</button>
                   <button type="button" class="tt-clickable" @click="selectTooltipValue('added_matter')">added_matter</button>
@@ -891,15 +909,15 @@
               </template>
               <template v-if="active_tooltip === 'metadata'">
                 <p class="info-tooltip-title">Metadata</p>
-                <p style="margin-bottom: 0.5rem; color: var(--white-80); font-size: 0.78rem;">
+                <p class="tip-lead-dim" >
                   Searches all free-form BioSample attributes submitted to NCBI — any extra metadata not covered by the structured fields above.
                 </p>
-                <p style="margin-bottom: 0.4rem; color: var(--white-50); font-size: 0.72rem;">Two formats</p>
-                <div class="info-tooltip-grid" style="margin-bottom: 0.5rem;">
+                <p class="tip-label" >Two formats</p>
+                <div class="info-tooltip-grid tip-gap" >
                   <span>metadata: Sus scrofa — matches any attribute containing this value</span>
                   <span>metadata: host=Sus scrofa — matches only the "host" attribute</span>
                 </div>
-                <p style="margin-bottom: 0.4rem; color: var(--white-50); font-size: 0.72rem;">Example attributes</p>
+                <p class="tip-label" >Example attributes</p>
                 <div class="info-tooltip-grid">
                   <span>host</span><span>tissue</span><span>disease</span><span>treatment</span>
                   <span>isolation_source</span><span>env_biome</span><span>body_site</span><span>age</span>
@@ -908,10 +926,10 @@
               </template>
               <template v-if="active_tooltip === 'keys_info'">
                 <p class="info-tooltip-title">Search syntax</p>
-                <p style="margin-bottom: 0.5rem; color: var(--white-85); font-size: 0.78rem;">
-                  Filter runs using <strong style="color:var(--color-white)">key: value</strong> pairs, separated by commas.
+                <p class="tip-lead" >
+                  Filter runs using <strong class="tip-strong" >key: value</strong> pairs, separated by commas.
                 </p>
-                <div class="info-tooltip-grid" style="margin-bottom: 0.5rem;">
+                <div class="info-tooltip-grid tip-gap" >
                   <span>country: Australia</span>
                   <span>year: 2010-2015</span>
                   <span>gbp: 2-10</span>
@@ -919,7 +937,7 @@
                   <span>taxonomy: s__Prochlorococcus</span>
                   <span>metadata: host=Sus scrofa</span>
                 </div>
-                <p style="color: var(--white-45); font-size: 0.72rem;">Click "List of Keys" to expand all available keys.</p>
+                <p class="tip-note" >Click "List of Keys" to expand all available keys.</p>
               </template>
               <template v-if="active_tooltip === 'library'">
                 <p class="info-tooltip-title">Library strategy values — click to select</p>
@@ -1090,6 +1108,7 @@
       <div v-if="universal_result && !universal_problems.length" ref="universalResult" tabindex="-1" class="mt-4" aria-live="polite" aria-atomic="true">
         <b-message v-if="universal_result.count === 0" type="is-warning" has-icon>
           No samples found matching {{ universal_result.match_description }}.
+          <no-runs-report v-if="universal_result.match_description !== 'search error'" :query="universal_query" />
         </b-message>
         <b-message v-else type="is-info" has-icon>
           <strong>{{ universal_result.count.toLocaleString() }}</strong> samples match {{ universal_result.match_description }}.
@@ -1127,10 +1146,12 @@ import { ADVANCED_KEY_MAP, ADVANCED_GROUP_FIELDS, SEARCH_FIELDS } from '@/consta
 import { useSearchAutocomplete, splitActiveSegment, splitQueryParts, quoteQueryValue, unquoteQueryValue } from '@/composables/useSearchAutocomplete'
 import { validateField, validateQueryParts, NUMERIC_LIMITS } from '@/utils/searchValidation'
 import { stopPageLoading } from '@/store/pageLoading'
+import { closeOnScroll } from '@/utils/closeOnScroll'
 import debounce from 'lodash/debounce'
 import InfoTooltipButton from '@/components/InfoTooltipButton.vue'
+import NoRunsReport from '@/components/NoRunsReport.vue'
 import PresenceField from '@/components/PresenceField.vue'
-import SearchGridField from '@/components/SearchGridField.vue'
+import { defineAsyncComponent } from 'vue'
 
 // Blurbs for the Keywords group. Plain prose: the search syntax itself lives in the List of keys.
 const KEYWORDS_NOTE = 'Search a study\'s title, abstract, location, organism and accessions at once. Separate terms with commas: each term is matched as an exact phrase and every term must be found. A sample that matches in several places still counts once.'
@@ -1149,7 +1170,12 @@ function queryParamToString (value) {
 export default {
   name: 'Search',
   title: 'Search - Sandpiper',
-  components: { InfoTooltipButton, PresenceField, SearchGridField },
+  components: {
+    NoRunsReport,
+    InfoTooltipButton,
+    PresenceField,
+    SearchGridField: defineAsyncComponent(() => import('@/components/SearchGridField.vue')),
+  },
   setup () {
     const autocomplete = useSearchAutocomplete(async (field, q, signal) => {
       if (field === 'taxonomy') {
@@ -1222,7 +1248,7 @@ export default {
         country: '', continent: '', location: '', latitude: '', longitude: '', grid: '',
         // Sample
         year: '', release_year: '', temperature: '', depth: '', environment: '', low_complexity: '',
-        synthetic: '', non_metagenome_organism: '', rna_or_non_dna: '', weebill_only: '',
+        synthetic: '', non_metagenome_organism: '', rna_or_non_dna: '', weebill_only: '', domain_only: '',
         // Quality / size
         spf: '', ksf: '', gbp: '', reads: '', read_length: '',
         // Sequencing
@@ -1256,7 +1282,7 @@ export default {
         country: false, continent: false, location: false, latitude: false, longitude: false,
         year: false, release_year: false, temperature: false, depth: false, age: false,
         environment: false, low_complexity: false,
-        synthetic: false, non_metagenome_organism: false, rna_or_non_dna: false, weebill_only: false,
+        synthetic: false, non_metagenome_organism: false, rna_or_non_dna: false, weebill_only: false, domain_only: false,
         spf: false, ksf: false, gbp: false, reads: false, read_length: false,
         platform: false, instrument: false, library_strategy: false,
         organism: false, taxonomy: false,
@@ -1311,6 +1337,7 @@ export default {
   },
 
   mounted () {
+    this.stopClosingOnScroll = closeOnScroll(this.hideTooltip)
     // Ghost-text overlay needs to sit pixel-for-pixel over the real input's
     // text (padding/font/line-height), which is Buefy/Bulma's to define, not
     // ours -- copy the rendered input's computed style instead of guessing
@@ -1324,6 +1351,7 @@ export default {
     this.debounced_universal_preview.cancel()
     this.show_problems_soon.cancel()
     for (const timer of Object.values(this.adv_error_timers)) clearTimeout(timer)
+    this.stopClosingOnScroll?.()
     clearTimeout(this.tooltip_close_timer)
   },
 
@@ -1484,6 +1512,13 @@ export default {
           .map(([name]) => [name, true])
       )
       this.adv_groups = { ...this.adv_groups, ...opened }
+      // Same settle step as toggle_adv_group: the Location map waits for it.
+      for (const name of Object.keys(opened)) {
+        if (this.adv_group_settled[name]) continue
+        this.settle_after(320, () => this.adv_groups[name], () => {
+          this.adv_group_settled = { ...this.adv_group_settled, [name]: true }
+        })
+      }
     },
 
     expand_adv_groups_with_values () {
@@ -1530,6 +1565,7 @@ export default {
         non_metagenome_organism_info: 150,
         rna_or_non_dna_info: 150,
         weebill_only_info: 170,
+        domain_only_info: 160,
         gold_info: Math.round(window.innerHeight * 0.8),
         metalog_info: Math.round(window.innerHeight * 0.8),
       }[name] ?? 300
@@ -1691,6 +1727,7 @@ export default {
       else if (this.adv.rna_or_non_dna) parts.push(`rna_or_non_dna: ${this.adv.rna_or_non_dna}`)
       if (this.adv_present.weebill_only) parts.push('weebill_only: ')
       else if (this.adv.weebill_only) parts.push(`weebill_only: ${this.adv.weebill_only}`)
+      if (this.adv.domain_only) parts.push(`domain_only: ${this.adv.domain_only}`)
       return parts.join(', ')
     },
 
@@ -1982,20 +2019,10 @@ export default {
       if (next) this.adv_present.low_complexity = false
     },
 
-    toggle_low_complexity_present () {
-      this.adv_present.low_complexity = !this.adv_present.low_complexity
-      if (this.adv_present.low_complexity) this.adv.low_complexity = ''
-    },
-
     toggle_synthetic (val) {
       const next = this.adv.synthetic === val ? '' : val
       this.adv.synthetic = next
       if (next) this.adv_present.synthetic = false
-    },
-
-    toggle_synthetic_present () {
-      this.adv_present.synthetic = !this.adv_present.synthetic
-      if (this.adv_present.synthetic) this.adv.synthetic = ''
     },
 
     toggle_non_metagenome_organism (val) {
@@ -2004,20 +2031,10 @@ export default {
       if (next) this.adv_present.non_metagenome_organism = false
     },
 
-    toggle_non_metagenome_organism_present () {
-      this.adv_present.non_metagenome_organism = !this.adv_present.non_metagenome_organism
-      if (this.adv_present.non_metagenome_organism) this.adv.non_metagenome_organism = ''
-    },
-
     toggle_rna_or_non_dna (val) {
       const next = this.adv.rna_or_non_dna === val ? '' : val
       this.adv.rna_or_non_dna = next
       if (next) this.adv_present.rna_or_non_dna = false
-    },
-
-    toggle_rna_or_non_dna_present () {
-      this.adv_present.rna_or_non_dna = !this.adv_present.rna_or_non_dna
-      if (this.adv_present.rna_or_non_dna) this.adv.rna_or_non_dna = ''
     },
 
     toggle_weebill_only (val) {
@@ -2026,9 +2043,8 @@ export default {
       if (next) this.adv_present.weebill_only = false
     },
 
-    toggle_weebill_only_present () {
-      this.adv_present.weebill_only = !this.adv_present.weebill_only
-      if (this.adv_present.weebill_only) this.adv.weebill_only = ''
+    toggle_domain_only (val) {
+      this.adv.domain_only = this.adv.domain_only === val ? '' : val
     },
 
     async search_universal () {
@@ -2172,6 +2188,27 @@ export default {
 </script>
 
 <style>
+/* Text inside the dark search-help popover (formerly inline styles). */
+.info-tooltip-box .tip-lead { margin-bottom: 0.5rem; color: var(--white-85); font-size: 0.78rem; }
+.info-tooltip-box .tip-lead-dim { margin-bottom: 0.5rem; color: var(--white-80); font-size: 0.78rem; }
+.info-tooltip-box .tip-lead-tight { margin-bottom: 0.4rem; color: var(--white-85); font-size: 0.78rem; }
+.info-tooltip-box .tip-text { color: var(--white-85); font-size: 0.78rem; }
+.info-tooltip-box .tip-text-dim { margin-bottom: 0.4rem; color: var(--white-65); font-size: 0.78rem; }
+.info-tooltip-box .tip-label { margin-bottom: 0.4rem; color: var(--white-50); font-size: 0.72rem; }
+.info-tooltip-box .tip-note { color: var(--white-45); font-size: 0.72rem; }
+.info-tooltip-box .tip-foot { color: var(--white-55); font-size: 0.75rem; }
+.info-tooltip-box .tip-error { margin-bottom: 0; color: var(--white-70); font-size: 0.72rem; }
+.info-tooltip-box .tip-after { margin: 0.5rem 0 0; color: var(--white-60); font-size: 0.72rem; }
+.info-tooltip-box .tip-gap { margin-bottom: 0.5rem; }
+.info-tooltip-box .tip-code { background: var(--white-15); padding: 0.1rem 0.3rem; border-radius: 3px; }
+.info-tooltip-box .tip-strong { color: var(--color-white); }
+.info-tooltip-box .tip-strong-host { color: var(--color-sample-host); }
+.info-tooltip-box .tip-strong-eco { color: var(--color-sample-ecological); }
+.info-tooltip-box .tip-link { color: var(--color-link-on-dark); }
+.keys-group-title-spaced { margin-top: 1rem; }
+/* The Yes / No buttons of a flag filter share one width, so the pairs line up. */
+.yes-no-button { width: 82px; }
+
 .keys-columns code {
   color: hsl(271, 100%, 71%);
 }
@@ -2272,6 +2309,23 @@ export default {
 .adv-group-row .buttons.has-addons,
 .adv-group-row .buttons.has-addons .button {
   margin-bottom: 0;
+}
+/* The Yes / No / Any groups sit in the same 260px grid as the text boxes: the full width, split evenly, the same
+   32px height, and a thin border for the floating label to sit on, as it does on a text box. */
+.adv-group-row .buttons.has-addons.segmented {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+}
+.adv-group-row .buttons.has-addons.segmented .button {
+  flex: 1 1 0;
+  width: auto !important;
+  min-width: 0;
+}
+@media (min-width: 769px) {
+  /* The label straddles the top edge, so the pills start below it instead of running under its text. */
+  .adv-group-row .buttons.has-addons.segmented.is-compact { padding: 9px 3px 3px; }
+  .adv-group-row .buttons.has-addons.segmented.is-compact .button { height: 1.125rem; font-size: 0.75rem; padding: 0 var(--space-2); }
 }
 @media (max-width: 768px) {
   .info-tooltip-box {

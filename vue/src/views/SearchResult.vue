@@ -1,13 +1,12 @@
 <template>
   <section class="section">
     <div v-if="search_result !== null && total_num_results !== null" class="container">
-      <section v-if="is_query" class="section">
-        <header class="topic-header">
+      <section v-if="is_query" class="section topic-section">
+        <header class="topic-header has-text-centered">
           <div class="topic-heading">
-            <h1 class="topic-title">Search topic</h1>
+            <h1 class="topic-title">Metagenome runs matching this search</h1>
             <router-link :to="back_to_search" class="topic-edit">Edit search</router-link>
           </div>
-          <p class="topic-lede">Metagenome runs matching this search.</p>
           <ul class="query-parts" aria-label="Search topic">
             <li v-for="(part, i) in query_parts" :key="i" class="query-part">
               <span v-if="part.key" class="query-part-key">{{ part.key }}</span>
@@ -15,7 +14,7 @@
             </li>
           </ul>
           <div v-if="query_taxon" class="taxonomy-switcher topic-switcher">
-            <b-field grouped>
+            <b-field grouped v-segmented-thumb class="segmented is-coloured">
               <b-radio-button
                 name="taxonomy-type-1" v-model="taxonomy_type"
                 native-value="gtdb"
@@ -43,98 +42,84 @@
         </header>
         <b-message v-if="total_num_results === 0" type="is-warning" has-icon :closable="false" class="mt-4">
           No runs match this search.
+          <no-runs-report :query="query_text" />
         </b-message>
       </section>
-      <section v-else class="section">
-        <h1 class="title" style="text-align: center;">
-          The {{ taxonomy_level }}
-          <span v-if="taxonomy_level==='species' || taxonomy_level==='genus'">
-            <i>{{ taxon_name }}</i>
-          </span>
-          <span v-else>{{ taxon_name }}</span>
-          </h1>
-        <p style="text-align: center;">{{ lineage.join('; ') }}</p>
-        <br />
-        <div class="has-text-centered taxonomy-switcher">
-          <b-field grouped position="is-centered">
-            <b-radio-button
-              name="taxonomy-type-2" v-model="taxonomy_type"
-              native-value="gtdb"
-              :disabled="disableGtdb" type="is-info"
-              @input="onTaxonomyTypeChange('gtdb')">
-              GTDB ({{ GTDB_VERSION }})
-            </b-radio-button>
-            <b-radio-button
-              name="taxonomy-type-2" v-model="taxonomy_type"
-              native-value="globdb"
-              :disabled="disableGlobdb" type="is-warning"
-              @input="onTaxonomyTypeChange('globdb')">
-              GlobDB ({{ GLOBDB_VERSION }})
-            </b-radio-button>
-          </b-field>
-          <p class="help">Viewing {{ taxonomy_type === 'gtdb' ? `GTDB (${GTDB_VERSION})` : `GlobDB (${GLOBDB_VERSION})` }} entry.</p>
-          <p class="help" v-if="other_taxon_available === false">
-            <span v-if="taxonomy_type==='gtdb'">Taxon not available in GlobDB ({{ GLOBDB_VERSION }}) view.</span>
-            <span v-else>Taxon not available in GTDB ({{ GTDB_VERSION }}) view.</span>
-          </p>
-        </div>
+      <section v-else class="section topic-section">
+        <header class="topic-header has-text-centered">
+          <div class="topic-heading">
+            <h1 class="topic-title">
+              The {{ taxonomy_level }}
+              <i v-if="taxonomy_level==='species' || taxonomy_level==='genus'">{{ taxon_name }}</i>
+              <template v-else>{{ taxon_name }}</template>
+            </h1>
+          </div>
+          <p class="topic-lineage">{{ lineage.join('; ') }}</p>
+          <div class="taxonomy-switcher topic-switcher">
+            <b-field grouped v-segmented-thumb class="segmented is-coloured">
+              <b-radio-button
+                name="taxonomy-type-2" v-model="taxonomy_type"
+                native-value="gtdb"
+                :disabled="disableGtdb" type="is-info"
+                @input="onTaxonomyTypeChange('gtdb')">
+                GTDB ({{ GTDB_VERSION }})
+              </b-radio-button>
+              <b-radio-button
+                name="taxonomy-type-2" v-model="taxonomy_type"
+                native-value="globdb"
+                :disabled="disableGlobdb" type="is-warning"
+                @input="onTaxonomyTypeChange('globdb')">
+                GlobDB ({{ GLOBDB_VERSION }})
+              </b-radio-button>
+            </b-field>
+            <p class="topic-note">
+              Viewing {{ taxonomy_type === 'gtdb' ? `GTDB (${GTDB_VERSION})` : `GlobDB (${GLOBDB_VERSION})` }} entry.
+              <template v-if="other_taxon_available === false">
+                <template v-if="taxonomy_type==='gtdb'">Taxon not available in GlobDB ({{ GLOBDB_VERSION }}) view.</template>
+                <template v-else>Taxon not available in GTDB ({{ GTDB_VERSION }}) view.</template>
+              </template>
+            </p>
+          </div>
+        </header>
       </section>
 
-      <section class="section">
-        <nav class="level">
-          <div class="level-item has-text-centered">
-            <div class="level-item">
-              <div>
-                <a href="#matching-samples">
-                  <p class="heading">Matching Samples</p>
-                  <p class="title">{{ total_num_results.toLocaleString("en-US") }}</p>
-                </a>
-                <p class="matching-count-caption">runs total</p>
-              </div>
-            </div>
+      <section class="section facts-section">
+        <dl class="result-facts">
+          <div class="result-fact">
+            <dt><a href="#matching-samples" @click.prevent="jumpToSection">Matching samples</a></dt>
+            <dd class="result-fact-value">{{ total_num_results.toLocaleString("en-US") }}</dd>
+            <dd class="result-fact-note">runs total</dd>
           </div>
-          <div class="level-item has-text-centered">
-            <div class="level-item">
-              <div>
-                <a href="#host-association-overview">
-                  <p class="heading">Host-association</p>
-                  <p class="title">{{ host_percent }}</p>
-                </a>
-                <p>of runs are eukaryote host-associated</p>
-              </div>
-            </div>
+          <div class="result-fact">
+            <dt><a href="#geographic-distribution" @click.prevent="jumpToSection">Host-association</a></dt>
+            <dd class="result-fact-value">{{ host_percent }}</dd>
+            <dd class="result-fact-note">of runs are eukaryote host-associated</dd>
           </div>
-          <div class="level-item has-text-centered">
-            <div class="level-item">
-              <div>
-                <a href="#geographic-distribution">
-                  <p class="heading">Geographic Distribution</p>
-                  <p class="title" v-if="is_query">{{ total_lat_lon_runs.toLocaleString("en-US") }}</p>
-                  <p class="title" v-else-if="num_lat_lon_runs < 1000">{{ num_lat_lon_runs.toLocaleString("en-US") }}</p>
-                  <p class="title" v-else>1000+</p>
-                </a>
-                <p>runs with lat/lon.</p>
-              </div>
-            </div>
+          <div class="result-fact">
+            <dt><a href="#geographic-distribution" @click.prevent="jumpToSection">Geographic distribution</a></dt>
+            <dd v-if="is_query" class="result-fact-value">{{ total_lat_lon_runs.toLocaleString("en-US") }}</dd>
+            <dd v-else-if="num_lat_lon_runs < 1000" class="result-fact-value">{{ num_lat_lon_runs.toLocaleString("en-US") }}</dd>
+            <dd v-else class="result-fact-value">1000+</dd>
+            <dd class="result-fact-note">runs with lat/lon</dd>
           </div>
-        </nav>
+        </dl>
       </section>
 
       <section class="section" id="geographic-distribution">
         <div class="section" v-if="this.lat_lons !== null">
-          <h2 class="subtitle is-2 bd-anchor-title">
+          <h2 class="result-title bd-anchor-title">
             <a class="bd-anchor-link" href="#geographic-distribution"># </a>
             <span class="bd-anchor-name">Geographic distribution</span>
           </h2>
 
-          <h3 class="subtitle is-4">Sample distribution</h3>
+          <h3 class="result-subtitle">Sample distribution</h3>
           <p class="help section-hint">
             This map is interactive &mdash; click a cluster to zoom in and filter the samples table and the Individual runs map below.
           </p>
           <TaxonomySampleMap :taxon="taxonomy" :query="query" :taxonomy-type="taxonomy_type"
             @cluster-selected="onClusterSelected" />
 
-          <h3 class="subtitle is-4 section-heading-spaced">Individual runs</h3>
+          <h3 class="result-subtitle section-heading-spaced">Individual runs</h3>
           <template v-if="is_query">
             <p class="individual-runs-caption">{{ query_markers_caption }}</p>
             <p v-if="!cluster && total_num_results > total_lat_lon_runs" class="individual-runs-caption">
@@ -171,7 +156,7 @@
       </section>
 
       <section class="section" id="matching-samples">
-        <h2 class="subtitle is-2 bd-anchor-title">
+        <h2 class="result-title bd-anchor-title">
           <a class="bd-anchor-link" href="#matching-samples"># </a>
           <span class="bd-anchor-name">Matching samples</span>
         </h2>
@@ -194,7 +179,10 @@
           </template>
           <b-button type="is-light" icon-left="shuffle-variant" class="mobile-shuffle-button" @click="shuffle_runs">Shuffle runs</b-button>
           <b-switch v-model="exclude_low_complexity" name="exclude-low-complexity">Exclude low complexity</b-switch>
-          <span v-if="!exclude_low_complexity" class="low-complexity-summary">{{ is_query ? num_low_complexity_runs : low_complexity_count }} / {{ total_num_results }} runs have ≥95% reads from one order (Low Complexity)</span>
+          <span v-if="!exclude_low_complexity" class="low-complexity-summary">
+            <template v-if="is_query">{{ num_low_complexity_runs.toLocaleString("en-US") }} / {{ total_num_results.toLocaleString("en-US") }} runs have ≥95% reads from one order (Low Complexity)</template>
+            <template v-else>Runs with ≥95% reads from one order (Low Complexity) are included.</template>
+          </span>
         </div>
         <b-table
           :data="display_profiles"
@@ -213,9 +201,9 @@
           @page-change="onPageChange"
           @sort="onSort">
 
-          <b-table-column :field="is_query ? 'sample_acc' : 'sample_name'" label='Run' :sortable="is_query" useSorted>
+          <b-table-column :field="is_query ? 'sample_acc' : 'sample_name'" label='Run' :sortable="is_query">
             <template #header>
-              <span style="display: flex; align-items: center; gap: 0.4rem;">
+              <span class="run-column-head">
                 Run
                 <b-button class="shuffle-btn" size="is-small" icon-left="shuffle-variant" @click.stop="shuffle_runs" title="Shuffle order" />
               </span>
@@ -245,25 +233,9 @@
       </section>
     </div>
 
-    <div v-else>
-      <div v-if="error_message !== null">
-        <section class="section container">
-          <b-message 
-            title="Error" 
-            type="is-warning" 
-            :closable="false"
-            has-icon>
-            <p>{{ error_message }}</p>
-          </b-message>
-        </section>
-      </div>
+    <taxon-not-found v-else-if="taxon_missing !== null" :taxon="taxonomy" :reason="taxon_missing" />
 
-      <div v-else>
-        <section class="section container">
-          Loading...
-        </section>
-      </div>
-    </div>
+    <page-status v-else :error="error_message" loading-text="Loading..." error-title="Could not load these results" @retry="retry" />
 
   </section>
 </template>
@@ -276,6 +248,10 @@ import {
 import { GTDB_VERSION, GLOBDB_VERSION } from '@/versions'
 import { splitQueryParts, unquoteQueryValue } from '@/composables/useSearchAutocomplete'
 import { stopPageLoading, currentLoadingToken } from '@/store/pageLoading'
+import { describeError } from '@/utils/describeError'
+import PageStatus from '@/components/PageStatus.vue'
+import TaxonNotFound from '@/components/TaxonNotFound.vue'
+import NoRunsReport from '@/components/NoRunsReport.vue'
 
 import TaxonomySampleMap from '@/components/TaxonomySampleMap.vue'
 import IndividualRunsMap from '@/components/IndividualRunsMap.vue'
@@ -291,7 +267,10 @@ export default {
   props: ['taxonomy', 'query'],
   components: {
     TaxonomySampleMap,
-    IndividualRunsMap
+    IndividualRunsMap,
+    PageStatus,
+    TaxonNotFound,
+    NoRunsReport
   },
   data: function () {
     return {
@@ -300,18 +279,25 @@ export default {
       lineage: [], // set to empty because otherwise there's a null pointer issue until filled
       sortIcon: 'arrow-up',
       total_num_results: null,
+      // Set from the summary response. Declared here so Vue tracks them: an
+      // undeclared property is not reactive, which left host_percent cached
+      // at the first taxon's value.
+      taxonomy_level: null,
+      num_host_runs: 0,
+      num_ecological_runs: 0,
       GTDB_VERSION,
       GLOBDB_VERSION,
       exclude_low_complexity: true,
       shuffled_profiles: null,
       cluster: null,
       filtered_total: null,
-      shuffled_profiles: null,
       page: 1,
       pageSize: 100,
       sortField: 'relative_abundance',
       sortDirection: 'desc',
       error_message: null,
+      // The server's reason when the taxon is not in Sandpiper (or in no run); null otherwise.
+      taxon_missing: null,
       taxonomy_type: 'gtdb',
       other_taxonomy_type: 'globdb',
       other_taxon_available: null,
@@ -329,6 +315,11 @@ export default {
     }
   },
   computed: {
+    // The search as one string (a repeated ?q= arrives as a list), for the no-runs report.
+    query_text () {
+      if (Array.isArray(this.query)) return this.query.filter(part => typeof part === 'string' && part).join(', ')
+      return typeof this.query === 'string' ? this.query : ''
+    },
     is_query () {
       return this.query !== undefined && this.query !== null
     },
@@ -378,12 +369,6 @@ export default {
     query_names_low_complexity () {
       return this.query_parts.some(p => p.key && p.key.toLowerCase() === 'low_complexity')
     },
-    low_complexity_count () {
-      if (!this.search_result) return 0
-      return this.search_result['condensed_profiles'].filter(
-        r => r.top1_order_fraction !== null && r.top1_order_fraction >= 95
-      ).length
-    },
     filtered_profiles () {
       if (!this.search_result) return []
       if (!this.exclude_low_complexity) return this.search_result['condensed_profiles']
@@ -410,6 +395,11 @@ export default {
     this.nameTableSelects()
   },
   methods: {
+    jumpToSection (event) {
+      const id = event.currentTarget.hash.slice(1)
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      document.getElementById(id)?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' })
+    },
     // Buefy's table renders a sort <select> for the mobile card layout with no id, name
     // or label, which browsers flag. It lives inside the library, so name it here.
     nameTableSelects () {
@@ -423,6 +413,7 @@ export default {
       if (this.is_query) return this.fetchQueryPage()
       this.other_taxon_available = null
       this.error_message = null
+      this.taxon_missing = null
       this.search_result = null
       this.total_num_results = null
 
@@ -437,7 +428,7 @@ export default {
         this.checkOtherTaxonomyAvailability()
         const globalDataResult = await this.fetchGlobalDataForType(requestedTaxonomyType)
         if (!globalDataResult.success) {
-          this.error_message = globalDataResult.error
+          this.failWith(globalDataResult)
           return
         }
         this.populateGlobalData(globalDataResult.data)
@@ -453,9 +444,10 @@ export default {
           return { success: true, data: response.data }
         }
         const errorMessage = response.data && response.data.taxon ? response.data.taxon : 'No results found.'
-        return { success: false, error: errorMessage }
+        // The server answered and has nothing for this taxon.
+        return { success: false, error: errorMessage, notFound: true }
       } catch (error) {
-        return { success: false, error: error.message }
+        return { success: false, error: describeError(error), notFound: false }
       }
     },
     // Search results: no GTDB/GlobDB probe, just the query's runs.
@@ -491,6 +483,23 @@ export default {
         this.fetchData()
       }
     },
+    // A request that fails after the page is up (paging, sorting, a map cluster) keeps what is on
+    // screen and says so; before anything has loaded there is nothing to keep, so the page shows the error.
+    reportRequestFailure (error) {
+      if (this.search_result === null) {
+        this.error_message = describeError(error)
+        return
+      }
+      this.$buefy.toast.open({ message: `Could not load the results. ${describeError(error)}`, type: 'is-danger' })
+    },
+    // A taxon the server has nothing for gets its own not-found page; a request that failed gets the error box.
+    failWith (result) {
+      if (result.notFound) this.taxon_missing = result.error || 'No results found.'
+      else this.error_message = result.error || 'No results found.'
+    },
+    retry () {
+      this.fetchGlobalData()
+    },
     // Summary + marker-map data for the current taxon or query (and map cluster).
     async requestGlobalData () {
       const request = ++this.global_request
@@ -505,12 +514,18 @@ export default {
     // was still the latest request and the table was filled.
     async requestRuns () {
       const request = ++this.runs_request
-      const response = this.is_query
-        ? await fetchQueryRunData(this.query, this.page, this.sortField, this.sortDirection,
-          this.pageSize, this.exclude_low_complexity, this.cluster,
-          this.taxonomy_type)
-        : await fetchRunsByTaxonomy(this.taxonomy, this.taxonomy_type, this.page, this.sortField, this.sortDirection,
-          this.pageSize, this.exclude_low_complexity, this.cluster)
+      let response
+      try {
+        response = this.is_query
+          ? await fetchQueryRunData(this.query, this.page, this.sortField, this.sortDirection,
+            this.pageSize, this.exclude_low_complexity, this.cluster,
+            this.taxonomy_type)
+          : await fetchRunsByTaxonomy(this.taxonomy, this.taxonomy_type, this.page, this.sortField, this.sortDirection,
+            this.pageSize, this.exclude_low_complexity, this.cluster)
+      } catch (error) {
+        if (request === this.runs_request) this.reportRequestFailure(error)
+        return false
+      }
       if (request !== this.runs_request) return false
       this.search_result = response.data.results
       this.filtered_total = response.data.results.filtered_total ?? null
@@ -555,7 +570,7 @@ export default {
         return true
       }
 
-      this.error_message = (globdbResult && globdbResult.error) || gtdbResult.error || 'No results found.'
+      this.failWith(globdbResult && globdbResult.error ? globdbResult : gtdbResult)
       return false
     },
     async fetchTaxonomyAvailability (taxonomyType) {
@@ -599,7 +614,7 @@ export default {
     },
     onPageChange (page) {
       this.page = page
-      this.fetchData()
+      this.requestRuns()
     },
     onSort (field, direction) {
       const scrollY = window.scrollY
@@ -607,11 +622,6 @@ export default {
       this.sortDirection = direction
       this.requestRuns()
         .then(isCurrent => { if (isCurrent) this.$nextTick(() => window.scrollTo(0, scrollY)) })
-    },
-    numericColumnTdAttrs (_row, _column) {
-      return {
-        style: 'text-align: center;'
-      }
     },
     onClusterSelected (cluster) {
       // Filtering happens server-side, so reset to page 1 and refetch. The
@@ -637,7 +647,7 @@ export default {
       // showing (and describing, via num_lat_lon_runs/total_num_results in
       // the template) every marker for the whole taxon, which contradicts
       // what's actually on screen once zoomed in.
-      this.requestGlobalData()
+      this.requestGlobalData().catch(error => this.reportRequestFailure(error))
 
       // Jump the marker map straight to the cluster (no animation) and bring it
       // into view. This is the "Individual runs" l-map
@@ -662,7 +672,7 @@ export default {
       // summary data (lat_lons, num_lat_lon_runs, total_num_results) back to
       // its unfiltered state too, matching what onClusterSelected() scoped
       // down when the cluster was first selected.
-      this.requestGlobalData()
+      this.requestGlobalData().catch(error => this.reportRequestFailure(error))
     },
     shuffle_runs () {
       const arr = [...this.filtered_profiles]
@@ -684,18 +694,16 @@ export default {
     // Downloads follow the "Exclude low complexity" switch, like the table does.
     low_complexity_param () {
       return this.exclude_low_complexity ? '&exclude_low_complexity=true' : ''
-    },
-    shuffle_runs () {
-      const arr = [...this.filtered_profiles]
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]]
-      }
-      this.shuffled_profiles = arr
     }
   },
   watch: {
-    $route: 'fetchGlobalData',
+    // Only a different taxon, query or taxonomy needs new requests. The route also changes when the
+    // reader leaves this page and when a "#" link moves to a section; neither may reload the results.
+    $route (to, from) {
+      if (to.name !== 'SearchResults' && to.name !== 'QueryResults') return
+      const sameResults = to.path === from.path && JSON.stringify(to.query) === JSON.stringify(from.query)
+      if (!sameResults) this.fetchGlobalData()
+    },
     filtered_profiles () {
       this.shuffled_profiles = null
     },
@@ -724,20 +732,30 @@ export default {
    typography. Each part is its field name, small and muted, over its value in the
    display face; parts are divided by hairlines, and no fills or borders box
    anything in. The taxonomy switch and its note sit quietly below. */
+/* The header and the facts under it are centred on the page; one hairline
+   closes the header, and the two stacked sections share less padding. */
+.topic-section {
+  padding-bottom: var(--space-6);
+}
+.facts-section {
+  padding-top: 0;
+}
 .topic-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   padding-bottom: var(--space-8);
   border-bottom: 1px solid var(--color-rule);
 }
 .topic-heading {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-6);
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-accent-rule);
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
 }
 .topic-title {
+  overflow-wrap: break-word;
+  min-width: 0;
   font-family: var(--font-display);
   font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
   font-weight: 400;
@@ -760,22 +778,18 @@ export default {
   outline-offset: 3px;
   border-radius: 2px;
 }
-.topic-lede,
 .topic-note {
   font-size: 0.95rem;
   line-height: 1.5;
   color: var(--color-ink-muted);
-}
-.topic-lede {
-  margin-top: var(--space-3);
-}
-.topic-note {
   max-width: 62ch;
-  margin-top: var(--space-3);
+  text-wrap: balance;
+  margin: var(--space-3) auto 0;
 }
 .query-parts {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-6) 0;
   margin: var(--space-8) 0 0;
   padding: 0;
@@ -804,7 +818,7 @@ export default {
   color: var(--color-accent-strong);
 }
 .topic-switcher {
-  margin-top: var(--space-8);
+  margin-top: var(--space-6);
 }
 .topic-switcher :deep(.field) {
   margin-bottom: 0;
@@ -812,19 +826,20 @@ export default {
 @media (max-width: 640px) {
   .query-parts {
     flex-direction: column;
+    align-items: center;
     gap: var(--space-4);
   }
   .query-part,
   .query-part:first-child {
-    padding: 0 0 0 var(--space-4);
-    border-left: 2px solid var(--color-accent-rule);
+    padding: 0;
+    border-left: 0;
   }
 }
 .shuffle-btn {
   background: transparent;
   border: none;
   box-shadow: none;
-  color: #aaa;
+  color: var(--color-text-light);
 }
 .shuffle-btn:hover,
 .shuffle-btn:focus,
@@ -833,8 +848,12 @@ export default {
   background: transparent;
   border: none;
   box-shadow: none;
-  color: #111;
-  outline: none;
+  color: var(--color-ink);
+}
+/* Keyboard focus gets a ring; hover and a mouse click do not. */
+.shuffle-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .section-hint {
@@ -855,8 +874,74 @@ export default {
   gap: 1rem;
   flex-wrap: wrap;
 }
-.matching-count-caption {
+/* The "Run" column header: its title with the shuffle button beside it. */
+.run-column-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.topic-lineage {
+  margin: var(--space-3) auto 0;
+  max-width: 62ch;
+  text-wrap: balance;
+  font-size: 0.95rem;
+  color: var(--color-ink-muted);
+  overflow-wrap: anywhere;
+}
+/* Section titles set like the topic title above them, in the display face. */
+.result-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--color-ink);
+  margin-bottom: var(--space-4);
+}
+.result-subtitle {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 400;
+  color: var(--color-ink);
+  margin-bottom: var(--space-2);
+}
+/* What the results hold, as a row of facts that also jump to their sections (as the Run page's facts do). */
+.result-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-6) var(--space-16);
   text-align: center;
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-rule-soft);
+}
+.result-fact dt a {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  text-decoration: none;
+}
+.result-fact dt a:hover,
+.result-fact dt a:focus-visible {
+  color: var(--color-accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.result-fact-value {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1.15;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.result-fact-note {
+  font-size: 0.9rem;
+  color: var(--color-ink-muted);
+}
+@media (min-width: 1440px) {
+  /* The same 1152px cap as the Run page. */
+  .container {
+    max-width: 1152px;
+  }
 }
 .map-reset {
   appearance: none;
@@ -915,23 +1000,6 @@ export default {
   }
   .low-complexity-summary {
     align-self: stretch;
-  }
-}
-
-@media (max-width: 430px) {
-  .taxonomy-switcher :deep(.field-body > .field.is-grouped) {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .taxonomy-switcher :deep(.control),
-  .taxonomy-switcher :deep(.button) {
-    width: 100%;
-  }
-  .taxonomy-switcher :deep(.button) {
-    justify-content: flex-start;
-    min-height: 44px;
-    height: auto;
-    white-space: normal;
   }
 }
 </style>
