@@ -14,6 +14,7 @@
           @keyup.enter="search_by_taxonomy"
           @typing="getAsyncData">
           <template #empty>No results found</template>
+          <template v-if="autocomplete_has_more" #footer>.. possibly more</template>
         </b-autocomplete>
         </div>
         </div>
@@ -1158,6 +1159,8 @@ const KEYWORDS_NOTE = 'Search a study\'s title, abstract, location, organism and
 
 // How long typing must pause before a bad value turns its field red.
 const ADV_ERROR_DELAY_MS = 800
+// The most taxon names the server's suggestion lookup returns (backend TAXON_HINTS_*_SQL, limit 30).
+const TAXON_HINT_PAGE_SIZE = 30
 const ADVANCED_KEY_RE = new RegExp(`^(${Object.keys(ADVANCED_KEY_MAP).join('|')})\\s*:`, 'i')
 
 function queryParamToString (value) {
@@ -1305,6 +1308,9 @@ export default {
 
       taxonomy: 'c__Bog-38',
       autocomplete_taxons: [],
+      // The server sends at most this many names; a full page means there may be more (shown as a footer).
+      autocomplete_has_more: false,
+      autocomplete_request: 0,
       selected: null,
       isFetching: false,
       accession: 'ERR1914274',
@@ -1928,8 +1934,10 @@ export default {
     // than hand-copying Bulma's padding constants, which can shift between
     // versions or theme overrides.
     sync_ghost_overlay_style () {
-      const wrap = this.$el.querySelector('.search-autocomplete-wrap')
-      const input = wrap && wrap.querySelector('input#advanced-search-query')
+      // The Advanced Search bar's own wrap: the taxonomy box above it uses the same class, and the
+      // first match on the page used to be that one, so the ghost text was never lined up.
+      const input = this.$el.querySelector('input#advanced-search-query')
+      const wrap = input && input.closest('.search-autocomplete-wrap')
       if (!wrap || !input) return
       const cs = window.getComputedStyle(input)
       const props = ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight', 'padding', 'border', 'boxSizing']
@@ -2147,25 +2155,31 @@ export default {
       this.$router.push({ name: 'SearchResults', params: { taxonomy: this.taxonomy } })
     },
     getAsyncData: debounce(function (name) {
-      // if undefined or empty, reset the list
+      // Only the newest request may fill the list, so a slow early answer cannot replace a later one.
+      const request = ++this.autocomplete_request
       if (name === undefined || name === null || !name.length) {
         this.autocomplete_taxons = []
+        this.autocomplete_has_more = false
+        this.isFetching = false
         return
       }
       this.isFetching = true
-      fetchTaxonomySearchHints(name).then(({ data }) => data.taxonomies)
-        .then((taxa) => {
+      fetchTaxonomySearchHints(name)
+        .then(({ data }) => {
+          if (request !== this.autocomplete_request) return
+          // No match (or too short) is an empty list.
+          const taxa = Array.isArray(data && data.taxonomies) ? data.taxonomies : []
           this.autocomplete_taxons = taxa
-          if (this.autocomplete_taxons != undefined && this.autocomplete_taxons.length >= 30) {
-            this.autocomplete_taxons.push('.. possibly more')
-          }
+          this.autocomplete_has_more = taxa.length >= TAXON_HINT_PAGE_SIZE
         })
         .catch((error) => {
+          if (request !== this.autocomplete_request) return
+          console.error('Could not load taxon suggestions', error)
           this.autocomplete_taxons = []
-          throw error
+          this.autocomplete_has_more = false
         })
         .finally(() => {
-          this.isFetching = false
+          if (request === this.autocomplete_request) this.isFetching = false
         })
     }, 500),
 

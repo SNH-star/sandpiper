@@ -227,6 +227,16 @@
       </section>
     </div>
 
+    <!-- A run Sandpiper does not have: the same not-found page as an accession that matches nothing. -->
+    <lookup-not-found
+      v-else-if="not_found !== null"
+      :term="not_found.accession"
+      :note="not_found.message"
+      input-label="Try another accession"
+      placeholder="e.g. SRR12682966"
+      report-title="Run not found"
+      @lookup="lookUpAccession" />
+
     <page-status v-else :error="error_message" loading-text="Searching .." error-title="Could not load this run" @retry="fetchData" />
 
   </div>
@@ -256,6 +266,8 @@ import PageRail from '@/components/PageRail.vue'
 import Sunburst3 from '@/components/Sunburst3.vue'
 import RunMetadata from '@/components/RunMetadata.vue'
 import PageStatus from '@/components/PageStatus.vue'
+import LookupNotFound from '@/components/LookupNotFound.vue'
+import { normalised } from '@/views/Accession.vue'
 import { closeOnScroll } from '@/utils/closeOnScroll'
 
 import { api_url, fetchRunMetadata, fetchRunCondensed, fetchRunGold, describeError } from '@/api'
@@ -287,6 +299,8 @@ export default {
       // True until the GOLD request first answers, so the filter boxes do not look empty meanwhile.
       gold_loading: true,
       error_message: null,
+      // { accession, message } when the server has no run of that name; null otherwise.
+      not_found: null,
       taxonomy_db: 'gtdb',
       qc_tooltip_key: null,
       qc_tooltip_text: '',
@@ -299,6 +313,7 @@ export default {
   },
   props: ['accession'],
   components: {
+    LookupNotFound,
     RunFlagPill,
     PageRail,
     PageStatus,
@@ -414,6 +429,11 @@ export default {
     this.stopClosingOnScroll = closeOnScroll(this.hideQcTooltip)
   },
   methods: {
+    // From the not-found page: look the typed text up as any accession, with the usual slips fixed.
+    lookUpAccession (text) {
+      const accession = normalised(text)
+      if (accession) this.$router.push({ name: 'Accession', params: { accession } })
+    },
     jumpTo: function (id) {
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       // A section near the page end can't scroll up to the top, so hold the click's
@@ -542,6 +562,7 @@ export default {
       // failure must not outlive a new request.
       this.metadata = null
       this.error_message = null
+      this.not_found = null
       this.condensed_error = null
       this.hideQcTooltip()
       this.condensed_cache = {}
@@ -559,7 +580,9 @@ export default {
         .then(response => {
           // The reader has moved on to another run since this was asked.
           if (this.accession !== accession) return
-          if (response.data.error !== undefined) {
+          if (response.data.not_found) {
+            this.not_found = { accession, message: String(response.data.error) }
+          } else if (response.data.error !== undefined) {
             this.error_message = String(response.data.error)
           } else {
             this.metadata = response.data
@@ -713,6 +736,9 @@ export default {
 .source-link.src-metalog:active { color: var(--color-source-metalog-active); }
 .run-subhead-sample {
   margin-bottom: 0 !important;
+  /* Sample names can be long identifiers with no spaces (up to ~130 characters). */
+  min-width: 0;
+  overflow-wrap: anywhere;
   /* Overrides app.scss's global .subtitle rule, which puts every subtitle
      in the serif display font -- the sample id is an identifier, not a
      headline, so it reads better in the body sans stack. */

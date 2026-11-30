@@ -30,7 +30,7 @@ import PageStatus from '@/components/PageStatus.vue'
 import LookupNotFound from '@/components/LookupNotFound.vue'
 
 // What an accession is usually mistyped as: stray spaces, lower case, or a version suffix (SRR123.1).
-function normalised (text) {
+export function normalised (text) {
   return text.trim().toUpperCase().replace(/\.\d+$/, '')
 }
 

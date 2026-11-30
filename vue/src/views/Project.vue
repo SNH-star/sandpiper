@@ -94,30 +94,43 @@
             v-model:current-page="runs_page"
             :per-page="RUNS_PER_PAGE"
             pagination-simple
+            scrollable
+            class="project-runs-table"
             mobile-cards>
 
-            <b-table-column field="acc" label="Run" v-slot="props" width="300" sortable>
+            <b-table-column field="acc" label="Run" v-slot="props" cell-class="is-nowrap" sortable>
               <b><router-link :to="{ name: 'Run', params: { accession: props.row.acc }}">{{ props.row.acc }}</router-link></b>
             </b-table-column>
-            <b-table-column field="sample_name" label="Sample" v-slot="props" sortable centered>
+            <b-table-column field="sample_name" label="Sample" v-slot="props" cell-class="is-id" sortable>
               {{ props.row.sample_name }}
             </b-table-column>
-            <b-table-column field="library_name" label="Library" v-slot="props" sortable centered>
+            <b-table-column v-if="!library_repeats_sample" field="library_name" label="Library" v-slot="props" cell-class="is-id" sortable>
               {{ props.row.library_name }}
             </b-table-column>
             <b-table-column field="experiment_title" label="Experiment" v-slot="props" sortable centered>
               {{ props.row.experiment_title }}
             </b-table-column>
-            <b-table-column field="gbp" label="Gbp" v-slot="props" sortable numeric centered>
+            <b-table-column field="gbp" label="Gbp" v-slot="props" cell-class="is-nowrap" sortable numeric centered>
               {{ props.row.gbp }}
             </b-table-column>
-            <b-table-column field="known_species_fraction" :label="'Known species (mean '+metadata.known_species_mean+'%)'" v-slot="props" sortable numeric centered>
+            <b-table-column field="known_species_fraction" :label="'Known species (mean '+metadata.known_species_mean+'%)'" v-slot="props" cell-class="is-nowrap" sortable numeric centered>
               {{ props.row.known_species_fraction }}%
             </b-table-column>
             <b-table-column field="smf" :label="'SPF (mean '+metadata.smf_mean+'%)'" v-slot="props" sortable numeric centered>
-              <b-progress :value="props.row.smf" :max="100" :type="get_smf_category1(props.row.smf, props.row.smf_warning)" size="is-small"  />
+              <span class="spf-bar" tabindex="0" role="img" :aria-label="spf_bar_label(props.row)"
+                @mouseenter="show_spf_tip(props.row, $event)" @mouseleave="hide_spf_tip"
+                @focus="show_spf_tip(props.row, $event)" @blur="hide_spf_tip">
+                <b-progress :value="props.row.smf" :max="100" :type="get_smf_category1(props.row.smf, props.row.smf_warning) || 'is-off'" size="is-small" />
+              </span>
             </b-table-column>
           </b-table>
+          <!-- One dark tooltip for every SPF bar, fixed to the window so the table's scroll box cannot cut it off. -->
+          <Teleport to="body">
+            <div v-if="spf_tip" class="spf-tip" role="tooltip" :style="{ left: spf_tip.x + 'px', top: spf_tip.y + 'px' }">
+              <strong class="spf-tip-value">SPF {{ spf_tip.smf }}%</strong>
+              <span class="spf-tip-note">{{ spf_tip.note }}</span>
+            </div>
+          </Teleport>
         </div>
       </section>
     </div>
@@ -133,8 +146,15 @@ import { stopPageLoading, currentLoadingToken } from '@/store/pageLoading'
 import ProjectRunsMap from '@/components/ProjectRunsMap.vue'
 import PageStatus from '@/components/PageStatus.vue'
 import RunDistributionStrip from '@/components/RunDistributionStrip.vue'
+import { closeOnScroll } from '@/utils/closeOnScroll'
 
 const GBP_PER_TBP = 1000
+// Why a run's SPF bar is grey, on the strip and in the runs table.
+const SPF_WARNING_NOTE = 'Less reliable: dominant lineages are not known to species level'
+// The colour bands of the SPF bar, as get_smf_category1 draws them.
+const SPF_BANDS_NOTE = 'Red below 40%, yellow 40 to 80%, green 80% and above.'
+// Half the tooltip's widest, so a tooltip over a bar near the window's edge stays on screen.
+const SPF_TIP_HALF_WIDTH = 120
 // Rows per page of the runs table, the same as the taxonomy page's run list.
 const RUNS_PER_PAGE = 100
 
@@ -146,6 +166,7 @@ export default {
   },
   data: function () {
     return {
+      spf_tip: null,
       model_bioproject: null,
       metadata: null,
       RUNS_PER_PAGE,
@@ -158,6 +179,11 @@ export default {
     }
   },
   computed: {
+    // Many projects record the same text as sample and library name; the column is then left out.
+    library_repeats_sample () {
+      const runs = (this.metadata && this.metadata.projects) || []
+      return runs.length > 0 && runs.every(run => !run.library_name || run.library_name === run.sample_name)
+    },
     run_count () {
       return this.metadata.projects.length
     },
@@ -184,7 +210,7 @@ export default {
         acc: p.acc,
         value: p.smf,
         tone: this.get_smf_category1(p.smf, p.smf_warning) || 'is-off',
-        note: p.smf_warning ? 'Less reliable: dominant lineages are not known to species level' : ''
+        note: p.smf_warning ? SPF_WARNING_NOTE : ''
       }))
     },
     known_species_values () {
@@ -263,6 +289,27 @@ export default {
       if (!el || this.abstract_open) return
       this.abstract_overflows = el.scrollHeight > el.clientHeight + 1
     },
+    // What the tooltip (and a screen reader) says about a run's SPF bar: why it is grey, or what the colours mean.
+    spf_bar_note (run) {
+      return run.smf_warning ? `Grey: ${SPF_WARNING_NOTE.toLowerCase()}.` : SPF_BANDS_NOTE
+    },
+    spf_bar_label (run) {
+      return `SPF ${run.smf}%. ${this.spf_bar_note(run)}`
+    },
+    show_spf_tip (run, event) {
+      const box = event.currentTarget.getBoundingClientRect()
+      const centre = box.left + box.width / 2
+      const x = Math.min(Math.max(centre, SPF_TIP_HALF_WIDTH), window.innerWidth - SPF_TIP_HALF_WIDTH)
+      this.spf_tip = { smf: run.smf, note: this.spf_bar_note(run), x, y: box.top }
+      if (!this.stop_spf_tip_scroll) this.stop_spf_tip_scroll = closeOnScroll(this.hide_spf_tip)
+    },
+    hide_spf_tip () {
+      this.spf_tip = null
+      if (this.stop_spf_tip_scroll) {
+        this.stop_spf_tip_scroll()
+        this.stop_spf_tip_scroll = null
+      }
+    },
     get_smf_category1: function (smf, smf_warning) {
       if (smf_warning === true) {
         return '' // i.e. grey
@@ -277,6 +324,7 @@ export default {
   },
   beforeUnmount () {
     if (this.abstractObserver) this.abstractObserver.disconnect()
+    this.hide_spf_tip()
   },
   watch: {
     // Once a project's abstract is on the page, check (and keep checking as the
@@ -294,6 +342,61 @@ export default {
 </script>
 
 <style scoped>
+/* SPF bars: a run whose SPF carries a warning is light grey (as on the SPF strip above), not Bulma's
+   near-black default, which read as a dark green beside the green bars. The span carries the hover text. */
+.spf-bar {
+  display: block;
+  cursor: help;
+  border-radius: 4px;
+}
+.spf-bar:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+/* The same dark tooltip as the SPF strip above (RunDistributionStrip). Teleported to <body>, so these
+   rules are scoped by the attribute Vue still puts on the element. */
+.spf-tip {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  width: max-content;
+  max-width: 220px;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  background: var(--color-popover);
+  color: var(--color-white);
+  box-shadow: 0 6px 28px var(--black-50);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  text-align: left;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+}
+.spf-tip-value {
+  font-size: 0.9rem;
+  color: var(--color-white);
+}
+.spf-tip-note {
+  color: var(--white-80);
+}
+.spf-bar :deep(.progress.is-off::-webkit-progress-value) {
+  background-color: var(--color-meter-off);
+}
+.spf-bar :deep(.progress.is-off::-moz-progress-bar) {
+  background-color: var(--color-meter-off);
+}
+/* Sample and library names are often long identifiers with no spaces (e.g. A22_Rio_Samiria-Huishto-PV6_10_BC_...):
+   let them break anywhere so they cannot stretch the table past the page. Accessions and numbers stay on one line. */
+.project-runs-table :deep(td.is-id) {
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.project-runs-table :deep(td.is-nowrap) {
+  white-space: nowrap;
+}
 @media (min-width: 1440px) {
   /* The same 1152px cap as the Run page, so the two read as one family. */
   .project-page .container {
@@ -330,6 +433,11 @@ export default {
   line-height: 1.5;
   color: var(--color-ink-muted);
   text-wrap: balance;
+}
+/* Study titles can hold long runs with no spaces (up to ~190 characters, joined by underscores). */
+.project-study,
+.project-studies li {
+  overflow-wrap: anywhere;
 }
 .project-studies {
   max-width: 62ch;
