@@ -200,10 +200,10 @@
           abundant there. Select a name to open its page.
         </p>
         <div class="taxa-controls">
-          <b-field grouped role="group" aria-label="Sample type">
+          <b-field grouped role="group" aria-label="Sample type" v-segmented-thumb class="segmented">
             <b-radio-button v-model="taxa_call" name="taxa-call" native-value="all">All runs</b-radio-button>
-            <b-radio-button v-model="taxa_call" name="taxa-call" native-value="host">Host-associated</b-radio-button>
-            <b-radio-button v-model="taxa_call" name="taxa-call" native-value="ecological">Ecological</b-radio-button>
+            <b-radio-button v-model="taxa_call" name="taxa-call" native-value="host" class="taxa-call-host">Host-associated</b-radio-button>
+            <b-radio-button v-model="taxa_call" name="taxa-call" native-value="ecological" class="taxa-call-ecological">Ecological</b-radio-button>
           </b-field>
           <b-field v-if="taxa_group_choices.length" label="Group" label-for="taxa-group" label-position="on-border">
             <b-select id="taxa-group" name="taxa-group" :compat-fallthrough="false" v-model="taxa_group">
@@ -211,7 +211,7 @@
               <option v-for="group in taxa_group_choices" :key="group.name" :value="group.name">{{ group.label }}</option>
             </b-select>
           </b-field>
-          <b-field grouped role="group" aria-label="Taxonomy database">
+          <b-field grouped role="group" aria-label="Taxonomy database" v-segmented-thumb class="segmented is-coloured">
             <b-radio-button v-model="taxa_database" name="taxa-database" native-value="gtdb" type="is-info">GTDB ({{ GTDB_VERSION }})</b-radio-button>
             <b-radio-button v-model="taxa_database" name="taxa-database" native-value="globdb" type="is-warning">GlobDB ({{ GLOBDB_VERSION }})</b-radio-button>
           </b-field>
@@ -227,6 +227,7 @@
               class="taxa-name"
               :class="{ 'is-italic': taxa_level !== 'phylum' }"
               :to="{ name: 'SearchResults', params: { taxonomy: row.name }, query: { taxonomy_type: taxa_database } }">{{ plainName(row.name) }}</router-link>
+            <span class="taxa-scale" :style="{ '--ticks': taxa_axis.ticks.length - 1 }">
             <span
               class="taxa-track"
               role="img"
@@ -244,9 +245,14 @@
                 <span class="type-ecological" :style="{ width: (100 * row.ecological / row.runs) + '%' }"></span>
               </template>
             </span>
+            </span>
             <span class="taxa-count">{{ row.runs.toLocaleString('en-US') }} ({{ pct(row.percent) }}%)</span>
           </li>
         </ol>
+        <div class="taxa-axis" aria-hidden="true">
+          <span class="taxa-axis-scale"><span v-for="tick in taxa_axis.ticks" :key="tick.value" :style="{ left: tick.position + '%' }">{{ tick.value }}</span></span>
+        </div>
+        <p class="taxa-axis-title stat-note">Share of {{ taxa_total_text }} (%)</p>
         <p class="taxa-key stat-note">
           <template v-if="taxa_segment_key.length">
             <span v-for="item in taxa_segment_key" :key="item.key"><span class="type-swatch" :style="{ background: item.colour }" aria-hidden="true"></span>{{ item.label }}</span>
@@ -255,38 +261,49 @@
             <span v-if="taxa_call !== 'ecological'"><span class="type-swatch type-host_associated" aria-hidden="true"></span>Host-associated runs</span>
             <span v-if="taxa_call !== 'host'"><span class="type-swatch type-ecological" aria-hidden="true"></span>Ecological runs</span>
           </template>
-          <span>Percentages are of {{ taxa_total_text }}. A full-width bar is 100% of those runs.</span>
+          <span>A bar's length is its share of {{ taxa_total_text }}; a full-width bar is 100%.</span>
         </p>
       </section>
 
       <section v-if="sample_type_rows.length" id="taxa-by-sample-type" class="section container stat-figure">
-        <chart-download target="#taxa-by-sample-type" name="gtdb-taxa-by-sample-type" :table="sampleTypeTaxaCsv" />
-        <h3 class="subtitle is-3 stat-title"><a class="section-anchor" href="#taxa-by-sample-type">#</a> GTDB taxa by type of sample</h3>
+        <chart-download target="#taxa-by-sample-type" :name="`${sample_type_database}-taxa-by-sample-type`" :table="sampleTypeTaxaCsv" />
+        <h3 class="subtitle is-3 stat-title"><a class="section-anchor" href="#taxa-by-sample-type">#</a> Taxa by type of sample</h3>
         <p class="stat-note">
-          Of the GTDB ({{ GTDB_VERSION }}) taxa detected in at least one run, how many are found only in host-associated
+          Of the taxa detected in at least one run in the selected database, how many are found only in host-associated
           runs, only in ecological runs, or in both. Each bar is all the detected taxa at that level; the domain level is left out.
         </p>
+        <div class="taxa-controls">
+          <b-field grouped role="group" aria-label="Taxonomy database" v-segmented-thumb class="segmented is-coloured">
+            <b-radio-button v-model="sample_type_database" name="sample-type-database" native-value="gtdb" type="is-info">GTDB ({{ GTDB_VERSION }})</b-radio-button>
+            <b-radio-button v-model="sample_type_database" name="sample-type-database" native-value="globdb" type="is-warning">GlobDB ({{ GLOBDB_VERSION }})</b-radio-button>
+          </b-field>
+        </div>
+        <p v-if="sample_type_database === 'globdb'" class="overlap-caveat">
+          GlobDB profiles use SingleM only, while GTDB profiles also include Weebill. Counts here, species especially,
+          are therefore not directly comparable with the GTDB view.
+        </p>
+        <p class="export-only stat-note">Taxonomy database: {{ sample_type_database_label }}</p>
         <ol class="taxa-rows">
           <li v-for="row in sample_type_rows" :key="row.level" class="taxa-row overlap-row">
             <span class="taxa-name">{{ row.label }}</span>
             <span class="taxa-track" role="img" :aria-label="row.description">
-              <span class="overlap-host" :style="{ width: row.host_width + '%' }" :title="`Host-associated only: ${row.host_only.toLocaleString('en-US')}`"></span>
-              <span class="overlap-both" :style="{ width: row.both_width + '%' }" :title="`In both: ${row.both.toLocaleString('en-US')}`"></span>
-              <span class="overlap-ecological" :style="{ width: row.ecological_width + '%' }" :title="`Ecological only: ${row.ecological_only.toLocaleString('en-US')}`"></span>
+              <span v-if="row.host_only" class="overlap-host" :style="{ width: row.host_width + '%' }" :title="`Host-associated only: ${row.host_only.toLocaleString('en-US')}`"></span>
+              <span v-if="row.both" class="overlap-both" :style="{ width: row.both_width + '%' }" :title="`In both: ${row.both.toLocaleString('en-US')}`"></span>
+              <span v-if="row.ecological_only" class="overlap-ecological" :style="{ width: row.ecological_width + '%' }" :title="`Ecological only: ${row.ecological_only.toLocaleString('en-US')}`"></span>
             </span>
             <span class="taxa-count overlap-count">
-              <span>{{ row.host_only.toLocaleString('en-US') }} host-associated only</span>
-              <span>{{ row.both.toLocaleString('en-US') }} in both ({{ pct(row.both_width) }}%)</span>
-              <span>{{ row.ecological_only.toLocaleString('en-US') }} ecological only</span>
+              <span><strong>{{ row.host_only.toLocaleString('en-US') }}</strong> host-associated only</span>
+              <span><strong>{{ row.both.toLocaleString('en-US') }}</strong> in both ({{ pct(row.both_width) }}%)</span>
+              <span><strong>{{ row.ecological_only.toLocaleString('en-US') }}</strong> ecological only</span>
             </span>
           </li>
         </ol>
-        <p class="taxa-key stat-note">
+        <p class="overlap-key stat-note">
           <span><span class="type-swatch overlap-host" aria-hidden="true"></span>Host-associated only</span>
           <span><span class="type-swatch overlap-both" aria-hidden="true"></span>In both</span>
           <span><span class="type-swatch overlap-ecological" aria-hidden="true"></span>Ecological only</span>
-          <span>These count taxa, not runs: a taxon is counted once however many runs it is found in. Taxa found in no run are left out.</span>
         </p>
+        <p class="stat-note">These count taxa, not runs: a taxon is counted once however many runs it is found in. Taxa found in no run are left out.</p>
       </section>
 
       <section id="genome-size-by-group" class="section container stat-figure">
@@ -369,7 +386,7 @@
         </table>
         </div>
         <p class="stat-note taxonomy-footnote"><strong class="taxonomy-new">*</strong> Indicates new release version</p>
-        <p class="stat-note taxonomy-footnote"><strong class="taxonomy-new">-</strong> Indicates that the inforamtion wasn't included within the release</p>
+        <p class="stat-note taxonomy-footnote"><strong class="taxonomy-new">-</strong> Indicates that the information wasn't included within the release</p>
         <p class="stat-note taxonomy-footnote"><em>Older versions of Sandpiper are not displayed here</em></p>
       </section>
     </div>
@@ -461,6 +478,13 @@ const INDICPIPER_PARTS = [
 const TAXA_ROW_COUNT = 10
 // Each group's most widely detected taxa (from summarise_groups.py --db); none when the file was built without a database.
 const TAXA_BY_GROUP = SUMMARIES.top_taxa_by_group || {}
+
+// A bar's length is its percentage, so the axis is the whole 0 to 100%, with a line every 20%.
+const TAXA_AXIS = {
+  max: 100,
+  ticks: [0, 20, 40, 60, 80, 100].map(value => ({ value, position: value }))
+}
+
 // The side's most widely detected taxa split by group, for stacked bars (same source; none without a database).
 const TAXA_GROUP_BREAKDOWN = SUMMARIES.taxa_group_breakdown || {}
 // The groups of each side in the order they are stacked, with the colours the other group charts give them.
@@ -498,7 +522,7 @@ const CONTENTS = [
     { id: 'spf-by-group', label: 'Prokaryotic read fraction' },
     { id: 'phyla', label: 'Phylum composition by group' },
     { id: 'top-taxa', label: 'Most widely detected taxa' },
-    { id: 'taxa-by-sample-type', label: 'GTDB taxa by type of sample' },
+    { id: 'taxa-by-sample-type', label: 'Taxa by type of sample' },
     { id: 'genome-size-by-group', label: 'Average genome size' },
     { id: 'indicpiper-by-group', label: 'IndicPiper indicator genera' },
     { id: 'known-by-year', label: 'Known species fraction by release year' },
@@ -524,6 +548,7 @@ export default {
       stats: null,
       error_message: null,
       taxa_database: 'gtdb',
+      sample_type_database: 'gtdb',
       separate_by_sample: false,
       cumulative_years: false,
       taxa_level: 'genus',
@@ -558,6 +583,9 @@ export default {
     taxa_total () {
       return this.taxaTotal(this.taxa_call)
     },
+    taxa_axis () {
+      return TAXA_AXIS
+    },
     taxa_total_text () {
       const runs = this.taxa_total.toLocaleString('en-US')
       if (this.taxa_group) return `the ${runs} ${this.taxa_group} runs`
@@ -565,8 +593,11 @@ export default {
       return `the ${runs} ${this.taxa_call === 'host' ? 'host-associated' : 'ecological'} runs`
     },
     // One row per level: GTDB taxa found only in host-associated runs, in both, and only in ecological runs.
+    sample_type_database_label () {
+      return this.sample_type_database === 'gtdb' ? `GTDB ${GTDB_VERSION}` : `GlobDB ${GLOBDB_VERSION}`
+    },
     sample_type_rows () {
-      const split = this.stats && this.stats.taxa_by_sample_type
+      const split = this.stats && this.stats.taxa_by_sample_type && this.stats.taxa_by_sample_type[this.sample_type_database]
       if (!split) return []
       return split.levels.map(level => {
         const { host_only: hostOnly, ecological_only: ecologicalOnly, both } = split.counts[level]
@@ -721,7 +752,7 @@ export default {
       return topTaxaTable(this.top_taxa, { database, level, runs: this.taxa_total_text })
     },
     sampleTypeTaxaCsv () {
-      return sampleTypeTaxaTable(this.sample_type_rows, `GTDB ${GTDB_VERSION}`)
+      return sampleTypeTaxaTable(this.sample_type_rows, this.sample_type_database_label)
     },
     indicpiperCsv () {
       return indicpiperTable(SUMMARIES.indicpiper_by_habitat || {})
@@ -878,6 +909,16 @@ export default {
   gap: var(--space-4) var(--space-6);
   margin-top: var(--space-6);
 }
+/* The chosen sample type takes the colour its bars have in the chart; "All runs" keeps the plain pill. */
+.taxa-call-host { --segmented-active-bg: var(--color-sample-host); --segmented-active-ink: var(--color-white); }
+.taxa-call-ecological { --segmented-active-bg: var(--color-sample-ecological); --segmented-active-ink: var(--color-ink); }
+/* The two selects share the segmented controls' height, corners and quiet border. */
+.taxa-controls :deep(.select select) { height: 2.625rem; padding-left: var(--space-3); border-color: var(--color-rule); border-radius: 10px; box-shadow: none; }
+.taxa-controls :deep(.select select:hover) { border-color: var(--color-ink-muted); }
+.taxa-controls :deep(.select:not(.is-multiple):not(.is-loading)::after) { border-color: var(--color-accent); }
+@media (max-width: 640px) {
+  .taxa-controls > .field.segmented { flex: 1 1 100%; }
+}
 .taxa-rows {
   margin: var(--space-2) 0 0;
   padding: 0;
@@ -898,6 +939,34 @@ export default {
   align-items: center;
   min-height: 44px;
 }
+.taxa-scale {
+  display: block;
+  min-width: 0;
+  height: 0.75rem;
+  border-radius: var(--radius-bar);
+  background-color: var(--color-track);
+  background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(100% / var(--ticks) - 1px), var(--color-surface) calc(100% / var(--ticks) - 1px), var(--color-surface) calc(100% / var(--ticks)));
+}
+.taxa-axis {
+  display: grid;
+  grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr) 10.5rem;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+.taxa-axis-scale {
+  position: relative;
+  grid-column: 2;
+  height: 1.2rem;
+  font-size: 0.8rem;
+  color: var(--color-ink-muted);
+}
+.taxa-axis-scale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.taxa-axis-scale span::before { content: ""; position: absolute; top: -0.3rem; left: 50%; height: 0.25rem; border-left: 1px solid var(--color-ink-muted); }
+.taxa-axis-scale span:first-child { transform: none; }
+.taxa-axis-scale span:first-child::before { left: 0; }
+.taxa-axis-scale span:last-child { transform: translateX(-100%); }
+.taxa-axis-scale span:last-child::before { left: 100%; }
+.taxa-axis-title { max-width: none; margin: 0 calc(10.5rem + var(--space-3)) 0 calc(13rem + var(--space-3)); text-align: center; }
 .taxa-track {
   display: flex;
   height: 0.75rem;
@@ -913,7 +982,7 @@ export default {
   text-align: right;
   color: var(--color-ink);
 }
-/* GTDB taxa by type of sample: the same rows as above, with a three-part bar and three counts. */
+/* Taxa by type of sample: the same rows as above, with a three-part bar and three counts. */
 .overlap-row {
   grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr);
   grid-template-rows: auto auto;
@@ -926,20 +995,37 @@ export default {
   font-weight: 600;
 }
 .overlap-row .taxa-track {
-  height: 1.5rem;
+  height: 1.25rem;
   background: var(--color-rule);
 }
+/* A thin gap between the parts, so a small part is still visible next to a large one. */
+.overlap-row .taxa-track > span + span { border-left: 2px solid var(--color-surface); }
 .overlap-host { background: var(--color-taxa-host); }
 .overlap-both { background: var(--color-taxa-both); }
 .overlap-ecological { background: var(--color-taxa-ecological); }
 .overlap-count {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-6);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-4);
   margin-top: var(--space-2);
   font-size: 0.85rem;
+  color: var(--color-ink-muted);
   text-align: left;
 }
+.overlap-count strong { color: var(--color-ink); font-weight: 600; }
+.overlap-caveat {
+  max-width: 60ch;
+  margin-top: var(--space-4);
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--color-accent);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+/* Only in the saved SVG / PNG (the toggle is left out of those, so this says which database was chosen). */
+.export-only { display: none; }
+.is-exporting .export-only { display: block; }
+.overlap-key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); margin-top: var(--space-3); }
 .taxa-key {
   column-width: 16rem;
   column-gap: var(--space-6);
@@ -1078,6 +1164,7 @@ export default {
   max-width: 46rem;
   overflow-x: auto;
 }
+.taxonomy-table th, .taxonomy-table td { white-space: nowrap; }
 .taxonomy-table {
   width: 100%;
   max-width: 46rem;
@@ -1128,9 +1215,13 @@ export default {
     gap: 0;
     padding-bottom: var(--space-2);
   }
+  .taxa-axis { grid-template-columns: minmax(0, 1fr); }
+  .taxa-axis-scale { grid-column: 1; }
+  .taxa-axis-title { margin: 0; }
   .overlap-row {
     grid-template-columns: minmax(0, 1fr);
   }
+  .overlap-count { grid-template-columns: minmax(0, 1fr); }
   .overlap-row .taxa-name {
     grid-row: auto;
     min-height: 0;
