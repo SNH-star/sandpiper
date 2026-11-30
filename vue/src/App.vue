@@ -27,7 +27,7 @@
             <div class="sticky-input-col">
               <b-field class="sticky-field-grow" :type="sticky_error ? 'is-danger' : ''">
                 <div class="search-autocomplete-wrap">
-                  <b-input id="sticky-run-search" name="sticky-run-search" v-model="sticky_input" aria-label="Filter runs" placeholder="e.g. country: Australia" icon="magnify" expanded
+                  <b-input id="sticky-run-search" name="sticky-run-search" autocomplete="off" v-model="sticky_input" aria-label="Filter runs" placeholder="e.g. country: Australia" icon="magnify" expanded
                     @input="on_sticky_input" @keydown="on_sticky_keydown"></b-input>
                   <div v-if="sticky_ghost_suffix" ref="stickyGhost" class="search-ghost-overlay" aria-hidden="true">
                     <span class="search-ghost-typed">{{ sticky_input }}</span><span class="search-ghost-suffix">{{ sticky_ghost_suffix }}</span>
@@ -55,7 +55,7 @@
                   <b-button type="is-light" size="is-small" icon-left="shuffle-variant" class="sticky-random-button" @click="next_random_run">Random Search</b-button>
                 </span>
                 <span v-if="sticky_error" id="sticky-problem" class="sticky-problem" role="alert">{{ sticky_error }}</span>
-                <span v-else-if="sticky_count !== null" class="sticky-count-below" aria-live="polite" aria-atomic="true">{{ sticky_count.toLocaleString() }} runs</span>
+                <span v-else-if="sticky_count !== null" class="sticky-count-below" aria-live="polite" aria-atomic="true">{{ sticky_count.toLocaleString() }} runs<no-runs-report v-if="sticky_count === 0" :query="sticky_input" compact /></span>
               </div>
             </div>
             <div class="sticky-logos-group">
@@ -91,6 +91,7 @@
                   <div class="keys-item"><code>low_complexity</code><span class="keys-example">yes or no</span></div>
                   <div class="keys-item"><code>synthetic</code><span class="keys-example">yes or no</span></div>
                   <div class="keys-item"><code>non_metagenome_organism</code><span class="keys-example">yes or no</span></div>
+                  <div class="keys-item"><code>domain_only</code><span class="keys-example">yes or no</span></div>
                   <div class="keys-item"><code>rna_or_non_dna</code><span class="keys-example">yes or no</span></div>
                   <div class="keys-item">
                     <code class="keys-item-label">age <InfoTooltipButton controls="run-search-popover" label="Show age search help" :expanded="sticky_tooltip_visible && sticky_tooltip_name === 'age_info'" @open="showStickyTooltip($event, 'age_info')" @close-delayed="hideStickyTooltipDelayed" @close="hideStickyTooltip" /></code>
@@ -300,7 +301,14 @@
     </template>
 
     <div class="route-content">
-      <img v-if="pageLoadingState.isLoading" src="./assets/sandpiper.jpg" width="1024" height="667" alt="" aria-hidden="true" class="route-content-image" />
+      <!-- The photo, with ripples spreading from where the bird stands. It is one SVG so the rings sit on
+           the photo's own water however the picture is cropped (xMidYMid slice is "cover"). -->
+      <svg v-if="pageLoadingState.isLoading" class="route-content-image" viewBox="0 0 1024 667" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <image href="./assets/sandpiper.jpg" width="1024" height="667" />
+        <ellipse class="route-ripple" cx="690" cy="545" rx="70" ry="20" />
+        <ellipse class="route-ripple" cx="690" cy="545" rx="70" ry="20" />
+        <ellipse class="route-ripple" cx="690" cy="545" rx="70" ry="20" />
+      </svg>
       <router-view :key="$route.name + ($route.params.accession || '')" />
     </div>
 
@@ -335,7 +343,9 @@ import { fetchUniversalSearch, fetchTaxonomySearchHints, fetchSearchFieldValues 
 import { SEARCH_FIELDS } from '@/constants/searchFields'
 import { RANDOM_DEFAULTS } from '@/constants/randomRun'
 import InfoTooltipButton from '@/components/InfoTooltipButton.vue'
+import NoRunsReport from '@/components/NoRunsReport.vue'
 import { pageLoadingState, startPageLoading } from '@/store/pageLoading'
+import { closeOnScroll } from '@/utils/closeOnScroll'
 import { useSearchAutocomplete, splitActiveSegment, splitQueryParts } from '@/composables/useSearchAutocomplete'
 import { validateQueryParts } from '@/utils/searchValidation'
 import debounce from 'lodash/debounce'
@@ -349,7 +359,7 @@ function queryParamToString (value) {
 
 export default {
   name: 'App',
-  components: { InfoTooltipButton },
+  components: { InfoTooltipButton, NoRunsReport },
   setup () {
     // Same engine as Search.vue's universal bar, wired to sticky_input
     // instead -- see useSearchAutocomplete for the shared ranking/Tab-cycle
@@ -481,6 +491,7 @@ export default {
   mounted () {
     this.last_scroll_y = window.scrollY
     window.addEventListener('scroll', this.handle_scroll, { passive: true })
+    this.stopClosingOnScroll = closeOnScroll(this.hideStickyTooltip)
     if (this.$route.query.q) {
       this.sticky_input = queryParamToString(this.$route.query.q)
       if (this.is_run_page) this.refresh_sticky_state()
@@ -490,6 +501,7 @@ export default {
 
   unmounted () {
     window.removeEventListener('scroll', this.handle_scroll)
+    this.stopClosingOnScroll?.()
     this.sticky_count_request_id += 1
     this.sticky_abort?.abort()
     this.debounced_fetch_count.cancel()
@@ -500,6 +512,14 @@ export default {
   methods: {
     handle_scroll () {
       const current = window.scrollY
+      // With the keys list open the reader is scrolling the list, not the
+      // page. Any page scroll that leaks through (a touch that lands outside
+      // the bar's scroller) used to hide the bar and close the list.
+      if (this.sticky_keys_open) {
+        this.last_scroll_y = current
+        this.scroll_up_accum = 0
+        return
+      }
       const delta = this.last_scroll_y - current
       if (delta > 0 && current > 120) {
         this.scroll_up_accum += delta
@@ -883,10 +903,29 @@ export default {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 30%;
   filter: contrast(1.3) saturate(1.4) brightness(0.96);
   z-index: -1;
+}
+/* Each ring widens and fades as it travels out, like the rings already in the photograph; three, staggered,
+   so one is always spreading. Only transform and opacity change. */
+.route-ripple {
+  fill: none;
+  stroke: var(--white-85);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: route-ripple 4.5s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+}
+.route-ripple:nth-of-type(2) { animation-delay: 1.5s; }
+.route-ripple:nth-of-type(3) { animation-delay: 3s; }
+@keyframes route-ripple {
+  0% { transform: scale(0.15); opacity: 0.9; }
+  100% { transform: scale(7); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-ripple { animation: none; }
 }
 
 .sticky-pull-tab {
@@ -1156,8 +1195,15 @@ export default {
   overflow: hidden;
   transition: max-height 0.35s var(--ease-spring);
 }
+/* The list has ~38 keys, taller than the old fixed 650px cap, so its last
+   rows were clipped with no way to reach them (the bar is position: fixed).
+   Cap at the space left under the bar's header row instead, and scroll
+   inside the panel when the viewport is shorter than the list. The ≤768px
+   rule below lifts the cap: there the whole bar scrolls. */
 .sticky-keys-panel.is-open {
-  max-height: 650px;
+  max-height: calc(100dvh - 11rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .sticky-syntax-row {
   display: flex;
@@ -1440,6 +1486,7 @@ export default {
     padding: 0.5rem 0;
   }
   .sticky-search-bar {
+    max-height: 100%; // fallback where dvh is unsupported: a fixed element's 100% is the visible viewport
     max-height: 100dvh;
     overflow-x: hidden;
     overflow-y: auto;
@@ -1563,6 +1610,10 @@ export default {
   }
   .sticky-keys-panel.is-open {
     max-height: none;
+    // The bar itself scrolls here. Drop the desktop panel's own scroll
+    // container so touches inside the list scroll the bar, not a nested box.
+    overflow-y: visible;
+    overscroll-behavior: auto;
   }
   .sticky-info-tooltip {
     left: 10px !important;
@@ -1593,8 +1644,25 @@ export default {
 }
 
 @media (max-width: 430px) {
+  /* Two columns of groups on a phone (was one) so the list is about half as
+     tall and reachable without a long scroll. min-width: 0 lets the
+     150px desktop minimum shrink; code and example text wrap in the column. */
+  .sticky-keys-grid {
+    column-gap: var(--space-3);
+  }
   .keys-group {
-    flex-basis: 100%;
+    flex: 0 0 calc(50% - var(--space-3) / 2);
+    min-width: 0;
+  }
+  .keys-item code,
+  .keys-example {
+    overflow-wrap: anywhere;
+  }
+  .keys-item {
+    font-size: 0.72rem;
+  }
+  .keys-example {
+    font-size: 0.68rem;
   }
   .sticky-syntax-row,
   .sticky-example-row {
