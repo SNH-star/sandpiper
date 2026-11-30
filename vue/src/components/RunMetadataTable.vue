@@ -190,6 +190,11 @@ export default {
   border-radius: 999px;
   font-size: 0.8rem;
 }
+/* Field names and values can be long identifiers with no spaces (sample names reach ~130 characters):
+   wrap them on every screen size, not only on phones, so they cannot run past the page. */
+.run-metadata-table :deep(td) {
+  overflow-wrap: anywhere;
+}
 .source-chip.src-metalog, .run-metadata-table :deep(tr.src-metalog > td) { background: #dcefdc; }
 .source-chip.src-gold, .run-metadata-table :deep(tr.src-gold > td) { background: #f5e6b3; }
 .empty-note {

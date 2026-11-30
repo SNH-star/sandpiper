@@ -1148,6 +1148,8 @@ export default {
   opacity: 0.8;
 }
 .sticky-problem {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 0.78rem;
   font-weight: 600;
   color: #cc0f35; /* Bulma's is-danger text, matching the red field and button */

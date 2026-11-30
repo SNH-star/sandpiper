@@ -1,5 +1,5 @@
 <template>
-  <section v-if="enabled" class="section container page-status" :class="{ 'is-error': error !== null }">
+  <section class="section container page-status" :class="{ 'is-error': error !== null }">
     <div v-if="error !== null" class="page-status-error" role="alert">
       <status-header>
         <template #title>{{ errorTitle }}</template>
@@ -16,23 +16,12 @@
       <p class="page-status-wait">{{ loadingText }}</p>
     </div>
   </section>
-
-  <!-- Off: the plain text and message the pages showed before this component. -->
-  <section v-else class="section container">
-    <b-message v-if="error !== null" title="Error" type="is-warning" :closable="false" has-icon>
-      <p>{{ error }}</p>
-    </b-message>
-    <template v-else>{{ loadingText }}</template>
-  </section>
 </template>
 
 <script>
 import { reportProblemUrl } from '@/utils/reportProblem'
 import StatusHeader from '@/components/StatusHeader.vue'
 import StatusReport from '@/components/StatusReport.vue'
-
-// Set to false to get the plain text and Buefy message these pages showed before; nothing else has to change.
-const USE_PAGE_STATUS = true
 
 // What a page shows while its data is on the way (error === null) or when the
 // request failed (error is the message). A page that can retry listens for
@@ -46,9 +35,6 @@ export default {
     errorTitle: { type: String, default: 'Could not load this page' }
   },
   inheritAttrs: false,
-  data () {
-    return { enabled: USE_PAGE_STATUS }
-  },
   computed: {
     hasRetry () {
       return Boolean(this.$attrs.onRetry)

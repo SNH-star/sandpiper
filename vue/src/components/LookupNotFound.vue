@@ -229,6 +229,7 @@ export default {
   border-radius: 2px;
 }
 .lookup-missing :slotted(p) {
+  overflow-wrap: anywhere;
   color: var(--color-ink-muted);
   margin-bottom: var(--space-3);
 }
