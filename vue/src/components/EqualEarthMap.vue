@@ -32,6 +32,7 @@
 // Mercator tiles, and are on the globe views. Pages put their own markers on it through the default slot.
 import { markRaw } from 'vue'
 import * as d3 from 'd3'
+import { blockPageGestures } from '@/components/mapStyles'
 import { mesh } from 'topojson-client'
 import countries110m from 'world-atlas/countries-110m.json'
 import { MAP_WIDTH as W, MAP_HEIGHT as H, PROJECTION, mapPoint } from '@/components/equalEarth'
@@ -109,16 +110,17 @@ export default {
       .scaleExtent([1, ZOOM_MAX])
       .translateExtent(VIEW)
       .extent(VIEW)
-      // Scrolling zooms the map only while Ctrl (or ⌘) is held, so a plain scroll keeps moving the page.
-      // One-finger swipes keep scrolling the page until the map is zoomed in, so touch users are never stuck on it.
+      // Over the map, scrolling and pinching only zoom the map and stop at its limits: the page neither scrolls
+      // nor zooms. One-finger swipes keep scrolling the page until the map is zoomed in, so touch users are never stuck on it.
       .filter(event => {
-        if (event.type === 'wheel') return event.ctrlKey || event.metaKey
+        if (event.type === 'wheel') return true
         if (event.type.startsWith('touch')) return event.touches.length > 1 || this.zoom.k > 1
         return !event.button
       })
       .wheelDelta(wheelZoom)
       .on('zoom', event => { this.zoom = { k: event.transform.k, x: event.transform.x, y: event.transform.y } })
     d3.select(this.$refs.svg).call(this.zoom_behaviour)
+    this.release_gestures = blockPageGestures(this.$refs.svg)
     this.measure()
     if (typeof ResizeObserver !== 'undefined') {
       this.resize_observer = new ResizeObserver(() => this.measure())
@@ -127,6 +129,7 @@ export default {
   },
   beforeUnmount () {
     if (this.resize_observer) this.resize_observer.disconnect()
+    if (this.release_gestures) this.release_gestures()
     if (this.$refs.svg) d3.select(this.$refs.svg).on('.zoom', null)
   },
   methods: {

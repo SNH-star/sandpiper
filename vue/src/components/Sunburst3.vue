@@ -483,6 +483,11 @@ export default {
         .attr('pointer-events', d => (arcVisible(d.current) ? 'auto' : 'none'))
         .attr('d', d => arc(d.current))
 
+      const highlightTaxon = p => path.filter(d => d.data.name === p.data.name)
+        .attr('stroke', '#000')
+        .attr('stroke-width', '2px')
+        .attr('fill-opacity', 0.1)
+
       path
         .style('cursor', 'pointer')
         .attr('tabindex', 0)
@@ -495,16 +500,15 @@ export default {
             this.zoom_to_node(p)
           }
         })
-        .on('mouseover', function (_event, p) {
-          path.filter(d => d.data.name === p.data.name)
-            .attr('stroke', '#000')
-            .attr('stroke-width', '2px')
-            .attr('fill-opacity', 0.1)
-        })
+        .on('mouseover', (_event, p) => highlightTaxon(p))
+        // Tabbing onto a wedge gets the same outline the mouse gives it, since the browser's own focus ring is
+        // suppressed in the stylesheet.
+        .on('focus', (_event, p) => highlightTaxon(p))
         // Restore whatever the resting appearance is - which is the search
         // highlighting when a search is in effect, and the plain colouring
         // otherwise.
         .on('mouseout', () => this.apply_highlight())
+        .on('blur', () => this.apply_highlight())
 
       path.append('title')
         .text(d => `${d.ancestors().map(a => a.data.name).reverse().join(' ')}\ncoverage: ${d3.format('.2f')(d.sum(s => s.size).value)}\n`)

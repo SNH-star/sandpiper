@@ -18,7 +18,7 @@
     </div>
     <figcaption class="view-frame-caption">
       <slot name="caption" />
-      <span class="view-frame-hint">Ctrl (⌘ on a Mac) + scroll or pinch to zoom; drag to move.</span>
+      <span class="view-frame-hint">Scroll or pinch to zoom; drag to move.</span>
     </figcaption>
   </figure>
 </template>

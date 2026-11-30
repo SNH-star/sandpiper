@@ -215,7 +215,9 @@ export default {
 <style scoped>
 .runs-marker { cursor: pointer; outline: none; }
 .runs-marker-disc { stroke: var(--color-white); stroke-width: 2; }
-.runs-marker:hover .runs-marker-disc, .runs-marker:focus-visible .runs-marker-disc { stroke-width: 3; }
+.runs-marker:hover .runs-marker-disc { stroke-width: 3; }
+/* The browser's focus ring is off for these markers, so a keyboard user gets a thick ring in the focus colour. */
+.runs-marker:focus-visible .runs-marker-disc { stroke: var(--color-focus); stroke-width: 4; }
 .runs-marker.is-pinned .runs-marker-disc { stroke: #1b2a3a; stroke-width: 3; }
 .runs-marker-count { font-size: 11px; font-weight: 700; fill: var(--color-white); text-anchor: middle; dominant-baseline: central; pointer-events: none; user-select: none; }
 .runs-flat-popup {

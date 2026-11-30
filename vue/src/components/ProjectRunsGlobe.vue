@@ -10,7 +10,7 @@ import { markRaw } from 'vue'
 import { Map as MapLibreMap, NavigationControl, Popup, ScaleControl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import '@/components/runsPopup.css'
-import { BASE_STYLES, SAMPLE_MARKER_COLOUR, decorateBase, maritimeBorders } from '@/components/mapStyles'
+import { BASE_STYLES, SAMPLE_MARKER_COLOUR, decorateBase, maritimeBorders, blockPageGestures } from '@/components/mapStyles'
 import { placesToGeoJson, runsAt, boundsOf, plural } from '@/utils/runPlaces'
 
 // Far enough out for the whole globe to fit in the frame; the map zooms out no further than this.
@@ -89,10 +89,13 @@ export default {
       minZoom: WORLD_ZOOM,
       maxPitch: 0,
       dragRotate: false,
-      cooperativeGestures: true,
+      // Touch screens need two fingers to move the map so a swipe can scroll the page; with a mouse or
+      // trackpad the wheel and pinch go straight to the map, which stops at its zoom limits.
+      cooperativeGestures: window.matchMedia('(pointer: coarse)').matches,
       attributionControl: { compact: true }
     }))
     this.map = map
+    this.release_gestures = blockPageGestures(this.$refs.container)
     // The markers the previewed and the pinned list belong to. A list is gathered in the background, so each
     // is checked against these when it arrives and dropped if the reader has moved on.
     this.hover_key = null
@@ -117,6 +120,7 @@ export default {
   },
   beforeUnmount () {
     this.close_popups()
+    if (this.release_gestures) this.release_gestures()
     if (this.map) this.map.remove()
     this.map = null
   },
