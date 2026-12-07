@@ -66,9 +66,6 @@ const INDICPIPER_HABITATS = Object.entries(habitatLabels).reduce((rows, [label, 
 
         <p><b>The prokaryotic fraction (SPF) mode of SingleM:</b></p>
         <p>Eisenhofer, R., Alberdi, A., & Woodcroft, B. J. (2026). <i>Large-scale estimation of bacterial and archaeal DNA prevalence in metagenomes reveals biome-specific patterns</i>. mSystems, 11(4), e0106225. <a href="https://doi.org/10.1128/msystems.01062-25">https://doi.org/10.1128/msystems.01062-25</a>.</p>
-
-        <p><b>IndicPiper habitat indicators:</b></p>
-        <p>Bueno de Mesquita CP, Woodcroft BJ, Fierer N. <i>Comprehensive identification of bacterial and archaeal habitat associations using IndicPiper</i>. bioRxiv (2026), <a href="https://doi.org/10.64898/2026.11.19.767919">https://doi.org/10.64898/2026.11.19.767919</a>.</p>
       </div>
       </div>
     </section>
@@ -485,22 +482,23 @@ export const CHANGELOG = [
     indicpiper: '2.1.0',
     // When the GOLD (JGI) records were retrieved for this build, in the form the Metalog collected date is shown.
     gold: '11 November 2026',
-    released: 'November 10th, 2026',
-    date: '2026-10-11',
+    // Not deployed yet: set the full release date (and YYYY-MM-DD date) when it goes live.
+    released: 'December 2026',
+    date: '2026-12',
     runs: 926082,
     html: `<ul>
         <li><strong>Profiling</strong>
           <ul>
             <li>Addition of Weebill profiles to each run. Weebill matches reads against whole reference genomes, so more of each community is assigned to named species, which raises the known species fraction (see the Statistics page). This increases the total number of metagenomes screened within Sandpiper from 913,071 -> 926,082</li>
             <li>Addition of <a href="https://github.com/cliffbueno/IndicPiper">IndicPiper</a> habitat indicators within each Run page, showing how strongly a sample's genus composition matches known habitat signatures (a caution message is shown if the environment signatures do not match the documented environment).</li>
-            <li>Addition to the Sunburst model. Users can search for specific taxa, which are then highlighted. In a breadcrumb fashion the Sunburst can be collapsed with a reset view and a 'go back a step' option in the centre.</li>
+            <li>The Sunburst chart can now be searched: matching taxa are highlighted. Like a breadcrumb trail, the Sunburst can be stepped back one level from its centre or reset to the full view.</li>
             <li>Addition of a new sample abundance graph with zoom and filter functionality.</li>
           </ul>
         </li>
         <li><strong>Run pages</strong>
           <ul>
             <li>Run pages now display pills that highlight important information about the run, including a "Weebill only" pill for runs where SingleM found no marker genes and the profile comes from Weebill alone or the SingleM-Sandpiper pipeline did not complete for the specific sample.</li>
-            <li>The sample location map on Run pages now opens as a flat map that draws every country at its true relative size (Equal Earth projection), so areas can be compared fairly, with countries and oceans named. A Globe option shows the same place on a globe with a Map or Satellite picture, which uses free, keyless map data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> <a href="https://openfreemap.org/">(OpenFreeMap)</a> and <a href="https://s2maps.eu">Sentinel-2 cloudless</a> imagery by <a href="https://eox.at">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data 2021). Both views have + and − buttons, Sample and World buttons, and zoom with Ctrl (⌘ on a Mac) and scroll or pinch.</li>
+            <li>The sample location map on Run pages now opens as a flat map that draws every country at its true relative size (Equal Earth projection), so areas can be compared fairly, with countries and oceans named. A Globe option shows the same place on a globe with a Map or Satellite picture, which uses free, keyless map data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> <a href="https://openfreemap.org/">(OpenFreeMap)</a> and <a href="https://s2maps.eu">Sentinel-2 cloudless</a> imagery by <a href="https://eox.at">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data 2021). Both views have + and − buttons and Sample and World buttons. Scroll or pinch over the map to zoom it (the page itself does not scroll or zoom), and drag to move it.</li>
             <li>The map on Project pages matches: a flat true-size map by default and a Globe option, with numbered markers that merge nearby places, a list of the runs at a place when hovered or clicked, and an All runs button that fits every run on screen.</li>
             <li>Publications at the top of each Run page now also include papers recorded by <a href="https://metalog.embl.de/">Metalog</a> (shown as green pills), alongside NCBI's and GOLD's. A paper already listed is not repeated.</li>
             <li>The Taxonomic profile section states which methods built the selected profile: GTDB combines SingleM and Weebill, GlobDB uses SingleM only (so Weebill-only runs have no GlobDB profile).</li>
@@ -518,6 +516,7 @@ export const CHANGELOG = [
           <ul>
             <li>Project pages have a new design: the BioProject's title, details and abstract at the top, followed by the map of its runs and the table of every run.</li>
             <li>BioProject numbers: SPF and Known species are each shown as a strip from 0 to 100%, with one tick per run and the project's mean marked. This shows how the runs spread around the average, which the mean alone hides.</li>
+            <li>The table of runs shows each run's SPF as a bar (hover for the value) and its known species fraction, with the project's mean in the column heading. Every column can be sorted.</li>
           </ul>
         </li>
         <li><strong>Advanced search</strong>
@@ -528,6 +527,7 @@ export const CHANGELOG = [
             <li>The Query Syntax guide covers ranges (2-10), greater and less than (&gt;10, &gt;=10, &lt;10, &lt;=10) and exact or approximate values (10).</li>
             <li>The advanced options form offers the same fields as inputs, including location (country, location, latitude, longitude and hexagons on the map), dates, quality, sequencing, study and metadata. Fields have an Any option that matches every run with a value recorded.</li>
             <li>A Weebill only field (<span class="query-box">weebill_only: yes</span> or <span class="query-box">no</span>) finds runs whose profile was made by Weebill alone.</li>
+            <li>Each flag shown as a pill on Run pages can be searched as yes or no: <span class="query-box">low_complexity</span>, <span class="query-box">synthetic</span>, <span class="query-box">non_metagenome_organism</span>, <span class="query-box">rna_or_non_dna</span> and <span class="query-box">domain_only</span>.</li>
             <li>A GOLD (JGI) field finds runs by GOLD project ID, or every run with GOLD data when left empty. As with Metalog, any GOLD field can be searched, either as plain text across every field or as <code>field=value</code> (for example <span class="query-box">gold: habitat=marine</span>); the help button lists every field.</li>
             <li>Location map shows runs as hexagons coloured by how many fall in each. Clicking a hexagon adds that area to the search, and the count updates to match.</li>
           </ul>
@@ -559,7 +559,8 @@ export const CHANGELOG = [
         <li><strong>Error pages</strong>
           <ul>
             <li>There are error pages for specific scenarios: a taxon or accession not present in the database, and network issues. All three have a report issue button that takes users to a pre-filled issue page on GitHub (with optional fields to add more). Information like the search, browser, URL and time is reported alongside.</li>
-            <li>Additionally, if a search finds no runs, a report issue button appears. The report includes the search as typed, and by sending it the user confirms they checked the search for spelling mistakes and that it follows the query syntax described on the Search page.</li>
+            <li>Run, Project, search result and random run pages that cannot load show what went wrong and a Retry button, instead of loading forever.</li>
+            <li>Additionally, if a search finds no runs (including from the search bar on Run pages), a report issue button appears. The report includes the search as typed, and by sending it the user confirms they checked the search for spelling mistakes and that it follows the query syntax described on the Search page.</li>
           </ul>
         </li>
         <li><strong>Website</strong>
