@@ -289,8 +289,13 @@ export default {
 .average-mark.is-above .average-tip { bottom: calc(100% + 0.25rem); }
 .average-mark.is-below .average-tip { top: calc(100% + 0.25rem); }
 .average-mark.is-right .average-tip { left: auto; right: 0; transform: none; }
+/* Keyboard focus only: a mouse click must not leave a tooltip pinned open under another one. */
 .average-mark:hover .average-tip,
-.average-mark:focus .average-tip { display: block; }
+.average-mark:focus-visible .average-tip { display: block; }
+
+/* Whichever mark is showing its tooltip sits above every other row's marks, so the tip is never covered. */
+.average-mark:hover,
+.average-mark:focus-visible { z-index: 10; }
 
 .average-legend {
   display: flex;
