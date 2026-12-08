@@ -1,6 +1,54 @@
 <script setup>
 import sandpiperLogo from "@/assets/sandpiper_logo.png";
-import algorithmDiagram from "@/assets/singlem_weebill_integration_v4.png";
+import { ref } from "vue";
+import workflowStep1 from "@/assets/workflow_step1_singlem.svg";
+import workflowStep2 from "@/assets/workflow_step2_weebill.svg";
+import workflowStep3 from "@/assets/workflow_step3_combine.svg";
+
+const workflowSteps = [
+  { n: 1, label: "Marker genes", tint: "teal", src: workflowStep1, alt: "Step 1, marker-gene profiling with SingleM: shotgun reads are screened with DIAMOND BLASTX against dereplicated markers, aligned to 59 marker HMMs and grouped into OTUs. OTUs within 2 bp of a reference window get species-level taxonomy; the rest get genus-level or higher taxonomy from DIAMOND BLASTX. A novel Yersinia species has no reference genome, so it is assigned at genus level." },
+  { n: 2, label: "Weebill", tint: "orange", src: workflowStep2, alt: "Step 2, k-mer profiling with Weebill, a sylph fork: reads and GTDB reference genomes are sketched into FracMinHash k-mers and matched, genomes at 95 percent ANI or above are kept, shared k-mers are reassigned to the genome with the highest ANI, and weebill profile -u reports each genome's ANI and true coverage. The novel Yersinia has no genome at 95 percent ANI, so it is not detected." },
+  { n: 3, label: "Bring together", tint: "purple", src: workflowStep3, alt: "Step 3, bringing the profile together: Weebill's species coverages are kept, the marker-gene community total is compared with the Weebill species total, and the leftover coverage is placed at the genus or higher level the markers point to. The output is a per-sample taxonomic profile with coverage and relative abundance." },
+];
+const activeStep = ref(0);
+const stepDirection = ref(1);
+const zoomDialog = ref(null);
+const lastStep = workflowSteps.length - 1;
+function selectStep(i) {
+  if (i === activeStep.value || i < 0 || i > lastStep) return;
+  stepDirection.value = i > activeStep.value ? 1 : -1;
+  activeStep.value = i;
+}
+const PNG_SCALE = 2;
+const downloadError = ref("");
+function stepFileName(step, ext) { return `sandpiper-step-${step.n}-${step.label.toLowerCase().replace(/\s+/g, "-")}.${ext}`; }
+// Draws the SVG onto a canvas at twice its size, so the PNG stays sharp when printed or put on a slide.
+async function downloadPng() {
+  const step = workflowSteps[activeStep.value];
+  downloadError.value = "";
+  try {
+    const image = new Image();
+    image.src = step.src;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = 1774 * PNG_SCALE;
+    canvas.height = 887 * PNG_SCALE;
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error("empty canvas"))), "image/png"));
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = stepFileName(step, "png");
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    console.error("PNG download failed", err);
+    downloadError.value = "The PNG could not be made. Try the SVG instead.";
+  }
+}
+function openZoom() { zoomDialog.value?.showModal(); }
+function closeZoom() { zoomDialog.value?.close(); }
+function onZoomBackdrop(e) { if (e.target === zoomDialog.value) closeZoom(); }
 import { GTDB_VERSION, GLOBDB_VERSION } from '@/versions'
 import PageRail from '@/components/PageRail.vue'
 import FlagSummary from '@/components/FlagSummary.vue'
@@ -98,11 +146,37 @@ const INDICPIPER_HABITATS = Object.entries(habitatLabels).reduce((rows, [label, 
       </div>
 
       <figure class="workflow-figure">
-        <a :href="algorithmDiagram" target="_blank" rel="noopener" title="Open the diagram full size">
-          <img :src="algorithmDiagram" width="7225" height="5101" loading="lazy"
-               alt="Diagram of the Sandpiper algorithm in three panels. Panel a, SingleM: shotgun reads from one run are screened with a fast DIAMOND BLASTX search against dereplicated markers, aligned to 59 marker HMMs and grouped into OTUs, then given species-level taxonomy by matching OTU nucleotides and genus-level taxonomy with DIAMOND BLASTX, giving one OTU table per marker. Panel b, Weebill, new in v2.2: reads and GTDB R232 genomes are sketched into k-mers, matched to find which genomes are present, genomes are kept at 95 percent ANI or more, shared k-mers are reassigned to the best-supported genome, and the report gives each genome's ANI and coverage on the true scale. Panel c, integration with SingleM: the marker profiles are condensed into one consensus profile. Species found by both tools keep SingleM's estimate. Species only Weebill detects are injected as a new species leaf, with coverage drawn from the unresolved part of their clade, so SingleM stays the authority on each clade's total coverage. The output is coverage and relative abundance for every taxon." />
-        </a>
-        <figcaption>The Sandpiper algorithm: SingleM marker genes (a), Weebill whole-genome matching (b) and how the two are integrated (c). Select the diagram to open it full size.</figcaption>
+        <div class="workflow-nav">
+          <div class="buttons has-addons segmented workflow-steps" role="group" aria-label="Sandpiper algorithm steps" v-segmented-thumb>
+            <template v-for="(step, i) in workflowSteps" :key="step.n">
+              <span v-if="i > 0" class="workflow-chevron" :class="{ 'is-passed': i <= activeStep }" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="16" height="16"><path d="M5 2.5 10.5 8 5 13.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <button type="button" class="button workflow-step" :class="'is-' + step.tint" :aria-pressed="i === activeStep" @click="selectStep(i)">
+                <span class="workflow-step-num">{{ step.n }}</span>{{ step.label }}
+              </button>
+            </template>
+          </div>
+        </div>
+        <div class="workflow-stage" :class="'is-' + workflowSteps[activeStep].tint">
+          <Transition :name="stepDirection > 0 ? 'workflow-forward' : 'workflow-back'" mode="out-in">
+            <div :key="activeStep" class="workflow-panel" role="group" :aria-label="'Step ' + workflowSteps[activeStep].n + ' of ' + workflowSteps.length + ': ' + workflowSteps[activeStep].label">
+              <button type="button" class="workflow-zoom" title="Enlarge the diagram" @click="openZoom">
+                <img :src="workflowSteps[activeStep].src" width="1774" height="887" :alt="workflowSteps[activeStep].alt" />
+              </button>
+            </div>
+          </Transition>
+        </div>
+        <figcaption>The Sandpiper algorithm in three steps. Select a step above, or the diagram to enlarge it.</figcaption>
+        <dialog ref="zoomDialog" class="workflow-dialog" aria-label="Enlarged diagram" @click="onZoomBackdrop">
+          <div class="workflow-dialog-bar">
+            <a class="workflow-dialog-btn" :href="workflowSteps[activeStep].src" :download="stepFileName(workflowSteps[activeStep], 'svg')">Download SVG</a>
+            <button type="button" class="workflow-dialog-btn" @click="downloadPng">Download PNG</button>
+            <button type="button" class="workflow-dialog-btn" @click="closeZoom">Close</button>
+          </div>
+          <p v-if="downloadError" class="workflow-dialog-error" role="alert">{{ downloadError }}</p>
+          <img :src="workflowSteps[activeStep].src" :alt="workflowSteps[activeStep].alt" />
+        </dialog>
       </figure>
 
       <div class="about-body">
@@ -387,10 +461,45 @@ const INDICPIPER_HABITATS = Object.entries(habitatLabels).reduce((rows, [label, 
 }
 .about-people li { font-weight: 500; }
 
-.workflow-figure { margin: var(--space-6) 0; }
-.workflow-figure img { display: block; width: 100%; max-width: 1100px; height: auto; margin: 0 auto; }
-.workflow-figure figcaption { max-width: 62ch; margin: var(--space-2) auto 0; font-size: 0.85rem; text-align: center; color: var(--color-ink-muted); }
-.workflow-figure a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.workflow-figure { margin: var(--space-6) 0; --tint: var(--color-accent); }
+.is-teal { --tint: #096a67; }
+.is-orange { --tint: #b95a17; }
+.is-purple { --tint: #653b94; }
+.workflow-nav { display: flex; flex-direction: column; gap: var(--space-3); max-width: 100%; margin-bottom: var(--space-4); }
+.workflow-steps { align-items: center; gap: 0; width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; }
+.buttons.has-addons.segmented.workflow-steps .workflow-step { flex: 1 1 auto; gap: var(--space-2); margin: 0; --segmented-active-bg: var(--tint); --segmented-active-ink: var(--color-white); }
+.workflow-step-num { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: color-mix(in srgb, var(--color-ink) 12%, transparent); font-size: 0.75rem; transition: background-color 200ms ease-out; }
+.workflow-step[aria-pressed="true"] .workflow-step-num { background: color-mix(in srgb, var(--color-white) 28%, transparent); }
+.workflow-chevron { display: inline-flex; flex: 0 0 auto; padding: 0 2px; color: var(--color-ink-muted); opacity: 0.55; z-index: 1; transition: color 240ms ease-out 120ms, opacity 240ms ease-out 120ms, transform 240ms ease-out 120ms; }
+.workflow-chevron.is-passed { color: var(--tint); opacity: 1; transform: translateX(1px); }
+.workflow-stage { border-radius: 14px; box-shadow: 0 0 0 2px var(--tint); overflow: hidden; background: var(--color-white); transition: box-shadow 300ms ease-out; }
+.workflow-panel { display: block; }
+.workflow-zoom { display: block; width: 100%; padding: 0; border: 0; background: var(--color-white); cursor: zoom-in; }
+.workflow-zoom img { display: block; width: 100%; height: auto; }
+/* The step slides out the way the pill is heading, then the next slides in from that side: the pill leads, the picture follows. */
+.workflow-forward-leave-active, .workflow-back-leave-active { transition: opacity 160ms ease-in 90ms, transform 160ms ease-in 90ms; }
+.workflow-forward-enter-active, .workflow-back-enter-active { transition: opacity 260ms ease-out, transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.workflow-forward-leave-to { opacity: 0; transform: translateX(-28px); }
+.workflow-forward-enter-from { opacity: 0; transform: translateX(28px); }
+.workflow-back-leave-to { opacity: 0; transform: translateX(28px); }
+.workflow-back-enter-from { opacity: 0; transform: translateX(-28px); }
+.workflow-zoom:focus-visible, .workflow-dialog-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+@media (max-width: 640px) {
+  .workflow-step-num { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workflow-chevron, .workflow-stage { transition: none; }
+  .workflow-forward-leave-active, .workflow-back-leave-active, .workflow-forward-enter-active, .workflow-back-enter-active { transition: opacity 120ms; }
+  .workflow-forward-leave-to, .workflow-forward-enter-from, .workflow-back-leave-to, .workflow-back-enter-from { transform: none; }
+}
+.workflow-figure figcaption { max-width: 62ch; margin: var(--space-3) auto 0; font-size: 0.85rem; text-align: center; color: var(--color-ink-muted); }
+.workflow-dialog { width: min(96vw, 1700px); max-height: 96vh; padding: var(--space-2); border: 0; border-radius: 12px; background: var(--color-white); }
+.workflow-dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+.workflow-dialog img { display: block; width: 100%; height: auto; }
+.workflow-dialog-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-2); }
+.workflow-dialog-btn { display: inline-block; padding: var(--space-1) var(--space-3); border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-white); color: var(--color-ink); font: inherit; font-size: 0.9rem; text-decoration: none; cursor: pointer; }
+.workflow-dialog-btn:hover { border-color: var(--color-accent); color: var(--color-accent); }
+.workflow-dialog-error { padding: 0 var(--space-2) var(--space-2); text-align: right; font-size: 0.85rem; color: var(--color-danger, #b3261e); }
 
 .about-detail-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-8) 0 var(--space-2); }
 .about-detail-tools-title { margin-right: var(--space-2); font-weight: 700; color: var(--color-ink); }

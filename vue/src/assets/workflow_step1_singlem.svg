@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="1774" height="887" viewBox="0 0 1774 887" role="img" aria-label="Step 1: Marker-gene profiling" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <title>Step 1: Marker-gene profiling</title>
+  <defs>
+    <marker id="main" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L12 6 L0 12 Z" fill="#096a67"/></marker>
+    <marker id="ink" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L12 6 L0 12 Z" fill="#101a32"/></marker>
+  </defs>
+  <rect width="1774" height="887" fill="white"/>
+  <g font-family="Liberation Sans, Arial, sans-serif">
+    <rect x="42" y="60" width="1690" height="82" rx="24" fill="#096a67"/>
+    <text x="76" y="115" fill="#fff" font-size="43" font-weight="700">Step 1: Marker-gene profiling</text>
+    <rect x="43" y="142" width="1688" height="694" rx="21" fill="#f6fbfa" stroke="#096a67" stroke-width="3"/>
+    <rect x="65" y="167" width="462" height="307" rx="18" fill="#eaf6f4" stroke="#096a67" stroke-width="3.3"/>
+    <text x="84" y="215" fill="#101a32" font-size="30" font-weight="700">Shotgun metagenomic reads</text>
+    <rect x="65" y="511" width="462" height="296" rx="18" fill="#eaf6f4" stroke="#096a67" stroke-width="3.3"/>
+    <text x="84" y="559" fill="#101a32" font-size="30" font-weight="700">Screen</text>
+    <rect x="565" y="167" width="606" height="640" rx="18" fill="#eaf6f4" stroke="#096a67" stroke-width="3.3"/>
+    <text x="584" y="215" fill="#101a32" font-size="30" font-weight="700">Align to 59 marker HMMs</text>
+    <rect x="1212" y="167" width="497" height="307" rx="18" fill="#eaf6f4" stroke="#096a67" stroke-width="3.3"/>
+    <text x="1231" y="215" fill="#101a32" font-size="30" font-weight="700">Species level taxonomy</text>
+    <rect x="1212" y="511" width="497" height="296" rx="18" fill="#eaf6f4" stroke="#096a67" stroke-width="3.3"/>
+    <text x="1231" y="559" fill="#101a32" font-size="30" font-weight="700">Genus level taxonomy</text>
+    <g fill="none" stroke="#096a67" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M297 474 L297 508" marker-end="url(#main)"/>
+      <path d="M527 657 L562 657" marker-end="url(#main)"/>
+      <path d="M1171 329 L1209 329" marker-end="url(#main)"/>
+      <path d="M1460 474 L1460 508" marker-end="url(#main)"/>
+    </g>
+    <g fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M121 275 q10 -24 20 0 t20 0 t20 0 t20 0" stroke="#d52628"/>
+      <path d="M221 275 q10 -24 20 0 t20 0 t20 0 t20 0" stroke="#1976df"/>
+      <path d="M320 275 q10 -24 20 0 t20 0 t20 0 t20 0" stroke="#8850b3"/>
+      <path d="M127 330 q10 -24 20 0 t20 0 t20 0 t20 0" stroke="#8850b3"/>
+      <path d="M218 330 q10 -24 20 0 t20 0 t20 0 t20 0" stroke="#d52628"/>
+      <path d="M313 330 q10 -24 20 0 t20 0 t20 0 t20 0" stroke="#1976df"/>
+      <path d="M404 330 q10 -24 20 0 t20 0 t20 0 t20 0" stroke="#8850b3"/>
+      <path d="M110 385 q10 -24 20 0 t20 0 t20 0 t20 0" stroke="#1976df"/>
+      <path d="M216 385 q10 -24 20 0 t20 0 t20 0 t20 0" stroke="#8850b3"/>
+      <path d="M311 385 q10 -24 20 0 t20 0 t20 0 t20 0" stroke="#d52628"/>
+      <path d="M404 385 q10 -24 20 0 t20 0 t20 0 t20 0" stroke="#1976df"/>
+    </g>
+    <text x="99" y="604" fill="#101a32" font-size="25"><tspan x="99" dy="0">DIAMOND BLASTX against</tspan><tspan x="99" dy="31">dereplicated markers trimmed</tspan><tspan x="99" dy="31">to 80 amino acids</tspan></text>
+    <rect x="148" y="690" width="298" height="21" rx="9" fill="#b8c3c5"/><rect x="263" y="690" width="68" height="21" fill="#1976df"/>
+    <rect x="148" y="725" width="298" height="21" rx="9" fill="#b8c3c5"/><rect x="263" y="725" width="68" height="21" fill="#1976df"/>
+    <rect x="148" y="760" width="298" height="21" rx="9" fill="#b8c3c5"/><rect x="263" y="760" width="68" height="21" fill="#1976df"/>
+    <text x="595" y="263" fill="#101a32" font-size="25"><tspan x="595" dy="0">Align selected reads and group identical</tspan><tspan x="595" dy="31">marker-window sequences into OTUs</tspan></text>
+    <rect x="623" y="322" width="175" height="19" rx="9" fill="#b8c3c5"/>
+    <path d="M812 320 l22 22 M834 320 l-22 22" fill="none" stroke="#d71920" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="854" y="338" fill="#d71920" font-size="24">misses window</text>
+    <rect x="682" y="352" width="303" height="19" rx="9" fill="#b8c3c5"/><rect x="785" y="352" width="82" height="19" fill="#ee8317"/>
+    <rect x="657" y="384" width="304" height="19" rx="9" fill="#b8c3c5"/><rect x="785" y="384" width="82" height="19" fill="#ee8317"/>
+    <rect x="715" y="416" width="300" height="19" rx="9" fill="#b8c3c5"/><rect x="785" y="416" width="82" height="19" fill="#8850b3"/>
+    <rect x="690" y="448" width="290" height="19" rx="9" fill="#b8c3c5"/><rect x="785" y="448" width="82" height="19" fill="#d52628"/>
+    <rect x="615" y="506" width="496" height="40" rx="9" fill="#ffffff" stroke="#557789" stroke-width="2"/>
+    <rect x="785" y="506.8" width="82" height="38.4" fill="#1976df"/>
+    <path d="M785 345 L785 545 M867 345 L867 545" fill="none" stroke="#101a32" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="8 5"/>
+    <path d="M1039 352h14v51h-14 M1039 416h14v19h-14 M1039 448h14v19h-14" fill="none" stroke="#101a32" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1070" y="386" fill="#101a32" font-size="23">OTU 1</text>
+    <text x="1070" y="434" fill="#101a32" font-size="23">OTU 2</text>
+    <text x="1070" y="466" fill="#101a32" font-size="23">OTU 3</text>
+    <text x="632" y="534" fill="#101a32" font-size="22" font-weight="700">HMM 1</text>
+    <text x="614" y="597" fill="#101a32" font-size="26" font-weight="700">OTU table for this marker</text>
+    <rect x="615" y="612" width="513" height="150" rx="8" fill="#fff" stroke="#557789" stroke-width="2"/>
+    <rect x="616" y="613" width="511" height="37" rx="7" fill="#e8f2f4"/>
+    <path d="M615 688 L1128 688 M615 725 L1128 725" fill="none" stroke="#c5d7dc" stroke-width="1"/>
+    <text x="644" y="640" fill="#101a32" font-size="24" font-weight="700">OTU</text>
+    <text x="912" y="640" fill="#101a32" font-size="24" font-weight="700">Reads</text>
+    <text x="644" y="677" fill="#101a32" font-size="24">OTU 1</text><text x="912" y="677" fill="#101a32" font-size="24">2</text>
+    <text x="644" y="714" fill="#101a32" font-size="24">OTU 2</text><text x="912" y="714" fill="#101a32" font-size="24">1</text>
+    <text x="644" y="751" fill="#101a32" font-size="24">OTU 3</text><text x="912" y="751" fill="#101a32" font-size="24">1</text>
+    <text x="1241" y="261" fill="#101a32" font-size="24"><tspan x="1241" dy="0">Assign species-level taxonomy</tspan><tspan x="1241" dy="30">if OTU nucleotides are within</tspan><tspan x="1241" dy="30">2 bp of a reference window</tspan></text>
+    <text x="1241" y="371" fill="#101a32" font-size="23">OTU 1</text>
+    <rect x="1334" y="354" width="184" height="18" rx="9" fill="#b8c3c5"/><rect x="1396" y="354" width="55" height="18" fill="#ee8317"/>
+    <path d="M1537 363 L1559 363" fill="none" stroke="#101a32" stroke-width="2" stroke-linecap="round" marker-end="url(#ink)"/>
+    <text x="1575" y="371" fill="#101a32" font-size="23" font-style="italic">E. coli</text>
+    <text x="1241" y="410" fill="#101a32" font-size="23">OTU 2</text>
+    <rect x="1334" y="393" width="184" height="18" rx="9" fill="#b8c3c5"/><rect x="1396" y="393" width="55" height="18" fill="#8850b3"/>
+    <path d="M1537 402 L1559 402" fill="none" stroke="#101a32" stroke-width="2" stroke-linecap="round" marker-end="url(#ink)"/>
+    <text x="1575" y="410" fill="#101a32" font-size="23">No match</text>
+    <text x="1241" y="449" fill="#101a32" font-size="23">OTU 3</text>
+    <rect x="1334" y="432" width="184" height="18" rx="9" fill="#b8c3c5"/><rect x="1396" y="432" width="55" height="18" fill="#d52628"/>
+    <path d="M1537 441 L1559 441" fill="none" stroke="#101a32" stroke-width="2" stroke-linecap="round" marker-end="url(#ink)"/>
+    <text x="1575" y="449" fill="#101a32" font-size="23" font-style="italic">S. enterica</text>
+    <text x="1241" y="605" fill="#101a32" font-size="24"><tspan x="1241" dy="0">Otherwise assign taxonomy with</tspan><tspan x="1241" dy="30">DIAMOND BLASTX (genus or higher)</tspan></text>
+    <text x="1241" y="685" fill="#101a32" font-size="23">OTU 2</text>
+    <rect x="1334" y="668" width="184" height="18" rx="9" fill="#b8c3c5"/><rect x="1396" y="668" width="55" height="18" fill="#8850b3"/>
+    <path d="M1537 677 L1559 677" fill="none" stroke="#101a32" stroke-width="2" stroke-linecap="round" marker-end="url(#ink)"/>
+    <text x="1575" y="685" fill="#101a32" font-size="23" font-style="italic">Yersinia</text>
+    <text x="1241" y="745" fill="#101a32" font-size="22"><tspan x="1241" dy="0">OTU 2 is from a novel <tspan font-style="italic">Yersinia</tspan></tspan><tspan x="1241" dy="27">species with no reference genome</tspan></text>
+  </g>
+</svg>

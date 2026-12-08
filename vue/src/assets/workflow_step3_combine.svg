@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="1774" height="887" viewBox="0 0 1774 887" role="img" aria-label="Step 3: Bringing the profile together" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <title>Step 3: Bringing the profile together</title>
+  <defs>
+    <marker id="main" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L12 6 L0 12 Z" fill="#653b94"/></marker>
+    <pattern id="purple-hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#fff"/><path d="M0 0V12" stroke="#8753b3" stroke-width="5"/></pattern>
+  </defs>
+  <rect width="1774" height="887" fill="white"/>
+  <g font-family="Liberation Sans, Arial, sans-serif" fill="#101a32">
+    <rect x="42" y="60" width="1690" height="82" rx="24" fill="#653b94"/>
+    <text x="76" y="115" fill="#fff" font-size="43" font-weight="700">Step 3: Bringing the profile together</text>
+    <rect x="43" y="142" width="1688" height="694" rx="21" fill="#faf7fd" stroke="#653b94" stroke-width="3"/>
+    <rect x="65" y="167" width="390" height="640" rx="18" fill="#f3ecfa" stroke="#653b94" stroke-width="3.3"/>
+    <text x="84" y="215" font-size="30" font-weight="700">Known species</text>
+    <rect x="487" y="167" width="395" height="640" rx="18" fill="#f3ecfa" stroke="#653b94" stroke-width="3.3"/>
+    <text x="506" y="215" font-size="30" font-weight="700">Total coverage</text>
+    <rect x="914" y="167" width="395" height="640" rx="18" fill="#f3ecfa" stroke="#653b94" stroke-width="3.3"/>
+    <text x="933" y="215" font-size="30" font-weight="700">Bring together</text>
+    <rect x="1341" y="167" width="368" height="640" rx="18" fill="#f3ecfa" stroke="#653b94" stroke-width="3.3"/>
+    <text x="1360" y="215" font-size="30" font-weight="700">Output</text>
+    <path d="M455 483 L484 483" fill="none" stroke="#653b94" stroke-width="4" stroke-linecap="round" marker-end="url(#main)"/>
+    <path d="M882 483 L911 483" fill="none" stroke="#653b94" stroke-width="4" stroke-linecap="round" marker-end="url(#main)"/>
+    <path d="M1309 483 L1338 483" fill="none" stroke="#653b94" stroke-width="4" stroke-linecap="round" marker-end="url(#main)"/>
+    <!-- Known species (Weebill) -->
+    <text x="88" y="262" fill="#a84604" font-size="25" font-weight="700">Weebill (step 2)</text>
+    <text x="88" y="295" font-size="22"><tspan x="88" dy="0">Species with a reference genome,</tspan><tspan x="88" dy="27">at their genome-wide coverage</tspan></text>
+    <rect x="88" y="348" width="344" height="122" rx="8" fill="#fff" stroke="#e0b48c" stroke-width="1.5"/>
+    <rect x="89" y="349" width="342" height="38" rx="7" fill="#f9dfc5"/>
+    <path d="M89 428 L431 428" stroke="#e0b48c" stroke-width="1"/>
+    <text x="102" y="376" font-size="21" font-weight="700">Species</text>
+    <text x="418" y="376" font-size="21" font-weight="700" text-anchor="end">Coverage</text>
+    <rect x="102" y="400" width="14" height="14" fill="#d76509"/>
+    <text x="126" y="415" font-size="22" font-style="italic">E. coli</text>
+    <text x="380" y="415" font-size="22" text-anchor="middle">12</text>
+    <rect x="102" y="442" width="14" height="14" fill="#f4a566"/>
+    <text x="126" y="457" font-size="22" font-style="italic">S. enterica</text>
+    <text x="380" y="457" font-size="22" text-anchor="middle">6</text>
+    <text x="88" y="530" fill="#6b7477" font-size="22" font-weight="700">Not detected</text>
+    <text x="88" y="558" fill="#6b7477" font-size="22"><tspan x="88" dy="0">The novel <tspan font-style="italic">Yersinia</tspan> species,</tspan><tspan x="88" dy="27">which has no reference genome</tspan></text>
+    <text x="88" y="650" font-size="22" font-weight="700">Weebill species total</text>
+    <rect x="88" y="667" width="144" height="34" fill="#d76509"/>
+    <rect x="232" y="667" width="72" height="34" fill="#f4a566"/>
+    <text x="316" y="692" font-size="24" font-weight="700">18×</text>
+    <!-- Total coverage (marker genes) -->
+    <text x="506" y="262" fill="#096a67" font-size="25" font-weight="700">Marker genes (step 1)</text>
+    <text x="506" y="295" font-size="21"><tspan x="506" dy="0">Single-copy marker genes occur in</tspan><tspan x="506" dy="26">every genome, known or novel, so</tspan><tspan x="506" dy="26">they measure the whole community</tspan></text>
+    <g fill="none" stroke-width="15" transform="rotate(-90 580 405)">
+      <circle cx="580" cy="405" r="28" stroke="#096a67" stroke-dasharray="96 80"/>
+      <circle cx="580" cy="405" r="28" stroke="#4fa39b" stroke-dasharray="48 128" stroke-dashoffset="-96"/>
+      <circle cx="580" cy="405" r="28" stroke="#a9d8d2" stroke-dasharray="32 144" stroke-dashoffset="-144"/>
+    </g>
+    <text x="685" y="415" font-size="30" font-weight="700" text-anchor="middle">…</text>
+    <g fill="none" stroke-width="15" transform="rotate(-90 790 405)">
+      <circle cx="790" cy="405" r="28" stroke="#096a67" stroke-dasharray="96 80"/>
+      <circle cx="790" cy="405" r="28" stroke="#4fa39b" stroke-dasharray="48 128" stroke-dashoffset="-96"/>
+      <circle cx="790" cy="405" r="28" stroke="#a9d8d2" stroke-dasharray="32 144" stroke-dashoffset="-144"/>
+    </g>
+    <text x="580" y="466" font-size="20" text-anchor="middle">Marker 1</text>
+    <text x="790" y="466" font-size="20" text-anchor="middle">Marker 59</text>
+    <rect x="506" y="492" width="356" height="164" rx="8" fill="#fff" stroke="#9cc9c4" stroke-width="1.5"/>
+    <rect x="507" y="493" width="354" height="38" rx="7" fill="#dcefec"/>
+    <path d="M507 572 L861 572 M507 613 L861 613" stroke="#9cc9c4" stroke-width="1"/>
+    <text x="520" y="520" font-size="21" font-weight="700">Taxon</text>
+    <text x="848" y="520" font-size="21" font-weight="700" text-anchor="end">Coverage</text>
+    <text x="520" y="559" font-size="22" font-style="italic">E. coli</text>
+    <text x="810" y="559" font-size="22" text-anchor="middle">12</text>
+    <text x="520" y="600" font-size="22" font-style="italic">S. enterica</text>
+    <text x="810" y="600" font-size="22" text-anchor="middle">6</text>
+    <text x="520" y="641" font-size="22"><tspan font-style="italic">Yersinia</tspan> (genus)</text>
+    <text x="810" y="641" font-size="22" text-anchor="middle">4</text>
+    <text x="506" y="702" font-size="22" font-weight="700">Community total</text>
+    <rect x="506" y="719" width="264" height="34" fill="#096a67"/>
+    <text x="782" y="744" font-size="24" font-weight="700">22×</text>
+    <!-- Bring together -->
+    <text x="933" y="262" font-size="22"><tspan x="933" dy="0">Keep Weebill's species, then place</tspan><tspan x="933" dy="27">the rest of the marker coverage</tspan><tspan x="933" dy="27">at genus level or above</tspan></text>
+    <path d="M1111 352 L1011 410 M1111 352 L1111 410 M1111 352 L1211 410 M1011 410 L1011 462 M1111 410 L1111 462" stroke="#9aa5a8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M1211 410 L1211 462" stroke="#9aa5a8" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/>
+    <circle cx="1111" cy="352" r="11" fill="#9aa5a8"/>
+    <text x="1131" y="359" font-size="18" fill="#4d5759">family</text>
+    <circle cx="1011" cy="410" r="9" fill="#9aa5a8"/>
+    <circle cx="1111" cy="410" r="9" fill="#9aa5a8"/>
+    <circle cx="1211" cy="410" r="15" fill="url(#purple-hatch)" stroke="#8753b3" stroke-width="2.5"/>
+    <circle cx="1011" cy="462" r="15" fill="#d76509"/>
+    <circle cx="1111" cy="462" r="15" fill="#f4a566"/>
+    <circle cx="1211" cy="462" r="14" fill="#fff" stroke="#9aa5a8" stroke-width="2.5" stroke-dasharray="5 4"/>
+    <text x="1211" y="469" font-size="19" font-weight="700" fill="#6b7477" text-anchor="middle">?</text>
+    <text x="1011" y="503" font-size="19" font-style="italic" text-anchor="middle">E. coli</text>
+    <text x="1111" y="503" font-size="19" font-style="italic" text-anchor="middle">S. enterica</text>
+    <text x="1211" y="503" font-size="19" font-style="italic" font-weight="700" fill="#653b94" text-anchor="middle">Yersinia</text>
+    <text x="1211" y="524" font-size="16" fill="#653b94" text-anchor="middle">(genus level)</text>
+    <text x="933" y="583" font-size="20">Markers</text>
+    <rect x="1020" y="562" width="264" height="30" fill="#096a67"/>
+    <text x="933" y="630" font-size="20">Profile</text>
+    <rect x="1020" y="609" width="144" height="30" fill="#d76509"/>
+    <rect x="1164" y="609" width="72" height="30" fill="#f4a566"/>
+    <rect x="1236" y="609" width="48" height="30" fill="url(#purple-hatch)" stroke="#8753b3" stroke-width="1"/>
+    <path d="M1020 656 L1233 656 M1239 656 L1284 656" stroke="#101a32" stroke-width="2"/>
+    <path d="M1020 650 L1020 662 M1233 650 L1233 662 M1239 650 L1239 662 M1284 650 L1284 662" stroke="#101a32" stroke-width="2"/>
+    <text x="1126" y="681" font-size="17" text-anchor="middle">Weebill species, 18×</text>
+    <text x="1261" y="681" font-size="17" text-anchor="middle">4×</text>
+    <text x="933" y="735" font-size="21"><tspan x="933" dy="0">22× − 18× = 4× is left over,</tspan><tspan x="933" dy="27">so it goes to the genus the</tspan><tspan x="933" dy="27">markers point to: <tspan font-style="italic">Yersinia</tspan></tspan></text>
+    <!-- Output -->
+    <text x="1360" y="262" font-size="23">Per-sample taxonomic profile</text>
+    <rect x="1360" y="290" width="330" height="196" rx="4" fill="#f6f0fb" stroke="#d9cbea" stroke-width="1"/>
+    <rect x="1361" y="291" width="328" height="50" rx="3" fill="#e8dbf3"/>
+    <text x="1372" y="324" font-size="22" font-weight="700">Taxon</text>
+    <text x="1678" y="324" font-size="22" font-weight="700" text-anchor="end">Coverage</text>
+    <path d="M1361 389 L1689 389 M1361 437 L1689 437" stroke="#d9cbea" stroke-width="1"/>
+    <rect x="1372" y="358" width="14" height="14" fill="#d76509"/>
+    <text x="1395" y="373" font-size="22" font-style="italic">E. coli</text>
+    <text x="1640" y="373" font-size="22" text-anchor="middle">12</text>
+    <rect x="1372" y="406" width="14" height="14" fill="#f4a566"/>
+    <text x="1395" y="421" font-size="22" font-style="italic">S. enterica</text>
+    <text x="1640" y="421" font-size="22" text-anchor="middle">6</text>
+    <rect x="1372" y="454" width="14" height="14" fill="url(#purple-hatch)" stroke="#8753b3" stroke-width="1"/>
+    <text x="1395" y="469" font-size="22"><tspan font-style="italic">Yersinia</tspan> (genus)</text>
+    <text x="1640" y="469" font-size="22" text-anchor="middle">4</text>
+    <text x="1360" y="540" font-size="23">Relative abundance</text>
+    <rect x="1360" y="558" width="180" height="40" fill="#d76509"/>
+    <rect x="1540" y="558" width="90" height="40" fill="#f4a566"/>
+    <rect x="1630" y="558" width="60" height="40" fill="url(#purple-hatch)" stroke="#8753b3" stroke-width="1"/>
+    <text x="1450" y="632" font-size="22" text-anchor="middle">55%</text>
+    <text x="1585" y="632" font-size="22" text-anchor="middle">27%</text>
+    <text x="1660" y="632" font-size="22" text-anchor="middle">18%</text>
+    <text x="1362" y="700" fill="#462870" font-size="24" font-weight="700"><tspan x="1362" dy="0">Known species from</tspan><tspan x="1362" dy="30">Weebill; novel lineages</tspan><tspan x="1362" dy="30">from the marker genes</tspan></text>
+  </g>
+</svg>
