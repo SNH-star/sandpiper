@@ -3,7 +3,7 @@
     <div v-if="metadata !== null">
       <section class="section project-intro">
         <div class="container">
-          <header class="project-header has-text-centered">
+          <header class="project-header">
             <h1 class="title project-title">Runs related to {{ model_bioproject }}</h1>
             <p v-if="study_titles.length === 1" class="project-study">{{ study_titles[0].title }}</p>
             <details v-else-if="study_titles.length > 1" class="project-studies">
@@ -66,9 +66,7 @@
 
       <section id="individual-runs" class="section project-map-section">
         <div class="container">
-          <h2 class="project-section-title">
-            <a class="bd-anchor-link" href="#individual-runs"># </a>Individual runs
-          </h2>
+          <h2 class="title">Individual runs</h2>
           <p v-if="metadata.num_lat_lon_runs > 0" class="individual-runs-caption">
             {{ metadata.num_lat_lon_runs.toLocaleString('en-US') }} of this project's {{ run_count.toLocaleString('en-US') }} runs
             have a latitude and longitude. The number on each marker is how many runs were collected there;
@@ -83,9 +81,7 @@
 
       <section id="runs" class="section">
         <div class="container">
-          <h2 class="project-section-title">
-            <a class="bd-anchor-link" href="#runs"># </a>Runs
-          </h2>
+          <h2 class="title">Runs</h2>
           <b-table
             :data="metadata.projects"
             :striped="true"
@@ -403,29 +399,31 @@ export default {
     max-width: 1152px;
   }
 }
-/* Opening, set like the taxonomy page: a centred display title, the study it
-   comes from, a hairline, then a centred row of facts and the Run page's QC
-   meters (here spread across every run), and the abstract below. */
+/* Opening, set like the Run page: a left-aligned title in the global title style, the study it
+   comes from, a hairline, then a row of facts and the Run page's QC meters (here spread across
+   every run), and the abstract below. */
 .project-intro {
   padding-bottom: var(--space-6);
 }
 .project-header {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-3);
   padding-bottom: var(--space-8);
   border-bottom: 1px solid var(--color-rule);
 }
 .project-title {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
-  font-weight: 400;
-  line-height: 1.1;
-  color: var(--color-ink);
   overflow-wrap: break-word;
   min-width: 0;
   margin-bottom: 0 !important;
+}
+@media (max-width: 768px) {
+  /* The same smaller title as the Run page's on narrow screens. */
+  .project-title {
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
 }
 .project-study {
   max-width: 62ch;
@@ -492,22 +490,12 @@ export default {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
-/* The same row of facts as the taxonomy page's. */
-/* Three equal columns, each fact centred in its own, so the middle one sits on the
-   page's centre line whatever the widths of its neighbours. */
+/* Label-over-value facts, left-aligned and set like the Run page's row. */
 .project-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-6) var(--space-8);
-  max-width: 48rem;
-  margin: 0 auto;
-  text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) 2.2rem;
   padding: var(--space-8) 0 var(--space-6);
-}
-@media (max-width: 480px) {
-  .project-facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 .project-fact dt {
   font-size: 0.85rem;
@@ -530,9 +518,6 @@ export default {
   border-radius: 2px;
 }
 .project-fact-value {
-  font-family: var(--font-display);
-  font-size: 2rem;
-  line-height: 1.15;
   color: var(--color-ink);
   font-variant-numeric: tabular-nums;
 }
@@ -543,7 +528,7 @@ export default {
 .project-qc {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: var(--space-6) var(--space-12);
   padding-bottom: var(--space-8);
   border-bottom: 1px solid var(--color-rule-soft);
@@ -596,15 +581,6 @@ export default {
   outline-offset: 3px;
   border-radius: 2px;
 }
-/* Section titles set like the taxonomy page's ("# Matching samples"). */
-.project-section-title {
-  font-family: var(--font-display);
-  font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.25rem);
-  font-weight: 400;
-  line-height: 1.15;
-  color: var(--color-ink);
-  margin-bottom: var(--space-4);
-}
 .project-map-section {
   padding-top: var(--space-6);
 }
@@ -630,6 +606,11 @@ export default {
     white-space: normal;
     overflow-wrap: anywhere;
     word-break: break-word;
+  }
+  /* In the stacked cards each cell is a flex row (label, then value). The SPF bar has no width of its
+     own, so it collapsed to 0px and the row looked empty; give it a basis. */
+  .spf-bar {
+    flex: 0 1 8rem;
   }
 }
 </style>
